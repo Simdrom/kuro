@@ -370,7 +370,7 @@ impl Default for Settings {
             show_edit_button: true,
             show_themes: true,
             music: MusicSearch::Both,
-            title_language: TitleLanguage::Romaji,
+            title_language: TitleLanguage::English,
             confirm_delete: true,
             watch_clipboard: false,
             score_display: ScoreDisplay::Both,
