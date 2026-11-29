@@ -190,7 +190,7 @@ impl App {
                 text: String::new(),
                 format: None,
                 sort: BrowseSort::default(),
-                mine_only: false,
+                mine: Mine::Any,
             },
             ranking: RankingView {
                 kind: MediaKind::Anime,

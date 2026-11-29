@@ -251,7 +251,7 @@ pub struct SeasonView {
     pub text: String,
     pub format: Option<kuro_core::Format>,
     pub sort: BrowseSort,
-    pub mine_only: bool,
+    pub mine: Mine,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -274,6 +274,8 @@ pub enum Mine {
     Any,
     /// Not in the list at all, to discover something new.
     NotAdded,
+    /// In the list with any status.
+    Added,
     Status(ListStatus),
 }
 
@@ -282,7 +284,24 @@ impl Mine {
         match self {
             Self::Any => true,
             Self::NotAdded => e.is_none(),
+            Self::Added => e.is_some(),
             Self::Status(s) => e.is_some_and(|e| e.status == s),
+        }
+    }
+
+    /// Every choice, in the order the filter menus show them.
+    pub fn all() -> Vec<Self> {
+        let mut all = vec![Self::Any, Self::NotAdded, Self::Added];
+        all.extend(ListStatus::ALL.map(Self::Status));
+        all
+    }
+
+    pub fn label(self, kind: MediaKind) -> &'static str {
+        match self {
+            Self::Any => t("Any status"),
+            Self::NotAdded => t("Not in my list"),
+            Self::Added => t("Only titles in my list"),
+            Self::Status(s) => format::status(s, kind),
         }
     }
 }

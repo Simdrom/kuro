@@ -508,6 +508,27 @@ fn the_ranking_filters_by_place_in_my_list() {
 }
 
 #[test]
+fn the_season_filters_by_place_in_my_list() {
+    let mut h = harness();
+    act(&mut h, Act::Go(Tab::Seasonal));
+    let ctx = h.ctx.clone();
+    let query = h.state().season_query();
+    let continuing = h.state().season.continuing;
+    let items = (1..9).map(|i| media(i, MediaKind::Anime, &format!("Title {i}"))).collect();
+    let result = Ok(Page { items, more: false });
+    h.state_mut().handle(&ctx, Event::Season { query, continuing, page: 1, result });
+    settle(&mut h);
+    let shown = |h: &H, i: u64| h.query_all_by_label_contains(&format!("Title {i}")).next().is_some();
+    assert!(shown(&h, 4) && shown(&h, 7));
+    h.state_mut().season.mine = Mine::Added;
+    settle(&mut h);
+    assert!(shown(&h, 4) && shown(&h, 5) && !shown(&h, 7));
+    h.state_mut().season.mine = Mine::Status(ListStatus::Planning);
+    settle(&mut h);
+    assert!(shown(&h, 4) && !shown(&h, 5) && !shown(&h, 7));
+}
+
+#[test]
 fn feeds_page_retry_and_ignore_stale_answers() {
     let mut h = harness();
     act(&mut h, Act::Go(Tab::Ranking));
