@@ -35,26 +35,26 @@ impl Tab {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SettingsPage {
     General,
-    Lists,
     Accounts,
-    Notifications,
-    Gestures,
     Appearance,
-    Widgets,
+    Lists,
+    Notifications,
     Data,
+    Integrations,
+    Gestures,
     About,
 }
 
 impl SettingsPage {
     pub const ALL: [Self; 9] = [
         Self::General,
-        Self::Lists,
         Self::Accounts,
-        Self::Notifications,
-        Self::Gestures,
         Self::Appearance,
-        Self::Widgets,
+        Self::Lists,
+        Self::Notifications,
         Self::Data,
+        Self::Integrations,
+        Self::Gestures,
         Self::About,
     ];
 }

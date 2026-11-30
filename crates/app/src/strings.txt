@@ -35,7 +35,6 @@ Average score|Nota media|Note moyenne|Durchschnitt|Voto medio|Gjennomsnitt|평�
 Back|Atrás|Retour|Zurück|Indietro|Tilbake|뒤로
 Back up my list|Copiar mi lista|Sauvegarder ma liste|Meine Liste sichern|Salva la mia lista|Sikkerhetskopier listen min|내 목록 백업
 Background|Contexto|Contexte|Hintergrund|Contesto|Bakgrunn|배경
-Backup|Copia de seguridad|Sauvegarde|Sicherung|Backup|Sikkerhetskopi|백업
 Backup saved|Copia guardada|Sauvegarde enregistrée|Sicherung gespeichert|Backup salvato|Sikkerhetskopi lagret|백업을 저장했습니다
 Badge|Etiqueta|Badge|Plakette|Etichetta|Merke|배지
 Best scored genre|Género con mejor nota|Genre le mieux noté|Bestbewertetes Genre|Genere con il voto più alto|Sjangeren med best karakter|가장 높게 평가한 장르
@@ -89,7 +88,6 @@ Create a client on MyAnimeList (app type “other”) with this redirect URL, th
 Credits|Créditos|Crédits|Danksagung|Riconoscimenti|Bidrag|크레딧
 Custom lists|Listas personalizadas|Listes personnalisées|Eigene Listen|Liste personalizzate|Egne lister|사용자 목록
 Dark|Oscuro|Sombre|Dunkel|Scuro|Mørk|다크
-Data & caches|Datos y cachés|Données et caches|Daten & Zwischenspeicher|Dati e cache|Data og hurtiglager|데이터 및 캐시
 Data source|Fuente de datos|Source de données|Datenquelle|Origine dei dati|Datakilde|데이터 출처
 Date started|Fecha de inicio|Date de début|Startdatum|Data di inizio|Startdato|시작한 날짜
 Del|Supr|Suppr|Entf|Canc|Del|Del
@@ -97,7 +95,6 @@ Delay after airing|Retraso tras la emisión|Délai après la diffusion|Verzöger
 Delayed|Retrasado|Reporté|Verschoben|Rinviato|Utsatt|연기됨
 Descending|Descendente|Décroissant|Absteigend|Decrescente|Synkende|내림차순
 Desktop widget|Widget de escritorio|Widget de bureau|Desktop-Widget|Widget desktop|Skrivebordswidget|데스크톱 위젯
-Display|Visualización|Affichage|Anzeige|Visualizzazione|Visning|표시
 Double-click|Doble clic|Double-clic|Doppelklick|Doppio clic|Dobbeltklikk|더블 클릭
 Download|Descargar|Télécharger|Herunterladen|Scarica|Last ned|다운로드
 Each copy is named by its date. Older copies beyond the limit are deleted.|Cada copia lleva su fecha en el nombre. Las más antiguas por encima del límite se borran.|Chaque copie porte sa date dans son nom. Les plus anciennes au-delà de la limite sont supprimées.|Jede Kopie trägt ihr Datum im Namen. Ältere Kopien über dem Limit werden gelöscht.|Ogni copia ha la sua data nel nome. Le più vecchie oltre il limite vengono eliminate.|Hver kopi har datoen i navnet. Eldre kopier over grensen slettes.|각 사본의 이름에는 날짜가 들어갑니다. 한도를 넘는 오래된 사본은 삭제됩니다.
@@ -111,16 +108,19 @@ Every day|Cada día|Chaque jour|Jeden Tag|Ogni giorno|Hver dag|매일
 Every hour|Cada hora|Toutes les heures|Jede Stunde|Ogni ora|Hver time|매시간
 Every week|Cada semana|Chaque semaine|Jede Woche|Ogni settimana|Hver uke|매주
 Every {} hours|Cada {} horas|Toutes les {} heures|Alle {} Stunden|Ogni {} ore|Hver {}. time|{}시간마다
+Export & import|Exportar e importar|Exporter et importer|Exportieren & Importieren|Esporta e importa|Eksporter og importer|내보내기 및 가져오기
 Finished rather than dropped|Terminados en vez de abandonados|Terminés plutôt qu’abandonnés|Beendet statt abgebrochen|Finiti invece che abbandonati|Fullført i stedet for droppet|중단하지 않고 끝낸 비율
 Folder|Carpeta|Dossier|Ordner|Cartella|Mappe|폴더
 Google Calendar|Google Calendar|Google Agenda|Google Kalender|Google Calendar|Google Kalender|Google 캘린더
 Google Calendar could not be updated: {}|No se ha podido actualizar Google Calendar: {}|Google Agenda n’a pas pu être mis à jour : {}|Google Kalender konnte nicht aktualisiert werden: {}|Impossibile aggiornare Google Calendar: {}|Google Kalender kunne ikke oppdateres: {}|Google 캘린더를 업데이트하지 못했습니다: {}
 Google did not give Kuro access to the calendar. Sign out, sign in again and tick the calendar box.|Google no ha dado a Kuro acceso al calendario. Cierra sesión, vuelve a iniciarla y marca la casilla del calendario.|Google n’a pas donné à Kuro l’accès à l’agenda. Déconnecte-toi, reconnecte-toi et coche la case de l’agenda.|Google hat Kuro keinen Zugriff auf den Kalender gegeben. Melde dich ab, wieder an und setze das Häkchen beim Kalender.|Google non ha dato a Kuro l’accesso al calendario. Esci, accedi di nuovo e spunta la casella del calendario.|Google ga ikke Kuro tilgang til kalenderen. Logg av, logg på igjen og kryss av for kalenderen.|Google에서 Kuro에 캘린더 접근 권한을 주지 않았습니다. 로그아웃한 뒤 다시 로그인하고 캘린더 항목을 선택하세요.
 In a menu, the key shown beside an entry runs it|En un menú, la tecla que aparece junto a una opción la ejecuta|Dans un menu, la touche affichée à côté d’une entrée l’exécute|In einem Menü führt die Taste neben einem Eintrag ihn aus|In un menu, il tasto accanto a una voce la esegue|I en meny kjører tasten ved siden av et valg det|메뉴에서 항목 옆에 표시된 키를 누르면 실행됩니다
+Integrations|Integraciones|Intégrations|Integrationen|Integrazioni|Integrasjoner|연동
 Kuro asks GitHub about once a day whether a newer version is out. Nothing about you or your list is sent.|Kuro pregunta a GitHub una vez al día si hay una versión nueva. No se envía nada sobre ti ni sobre tu lista.|Kuro demande à GitHub environ une fois par jour si une nouvelle version est sortie. Rien sur toi ni sur ta liste n’est envoyé.|Kuro fragt GitHub etwa einmal am Tag, ob eine neue Version erschienen ist. Nichts über dich oder deine Liste wird gesendet.|Kuro chiede a GitHub circa una volta al giorno se è uscita una nuova versione. Non viene inviato nulla su di te o sulla tua lista.|Kuro spør GitHub omtrent én gang om dagen om en ny versjon er ute. Ingenting om deg eller listen din sendes.|Kuro는 하루에 한 번 정도 GitHub에 새 버전이 나왔는지 확인합니다. 나나 내 목록에 관한 정보는 보내지 않습니다.
 Kuro {} is available|Kuro {} está disponible|Kuro {} est disponible|Kuro {} ist verfügbar|Kuro {} è disponibile|Kuro {} er tilgjengelig|Kuro {}을(를) 사용할 수 있습니다
 Last backup: {}|Última copia: {}|Dernière sauvegarde : {}|Letzte Sicherung: {}|Ultimo backup: {}|Siste sikkerhetskopi: {}|마지막 백업: {}
 Links that change your list are off. Turn them on in Settings › Widget & automation.|Los enlaces que cambian tu lista están desactivados. Actívalos en Ajustes › Widget y automatización.|Les liens qui modifient ta liste sont désactivés. Active-les dans Réglages › Widget et automatisation.|Links, die deine Liste ändern, sind aus. Schalte sie unter Einstellungen › Widget & Automatisierung ein.|I link che modificano la tua lista sono disattivati. Attivali in Impostazioni › Widget e automazione.|Lenker som endrer listen din er av. Slå dem på i Innstillinger › Widget og automatisering.|목록을 바꾸는 링크가 꺼져 있습니다. 설정 › 위젯 및 자동화에서 켜세요.
+Lists & titles|Listas y títulos|Listes et titres|Listen & Titel|Liste e titoli|Lister og titler|목록 및 작품
 Loved by {}, not in your list|Le encantó a {}, no está en tu lista|Adoré par {}, absent de ta liste|{} liebt es, nicht in deiner Liste|Amato da {}, non nella tua lista|Elsket av {}, ikke i listen din|{} 님이 좋아했지만 내 목록에 없는 작품
 Median score|Nota mediana|Note médiane|Median-Wertung|Voto mediano|Mediankarakter|중앙값 점수
 More statistics|Más estadísticas|Plus de statistiques|Mehr Statistik|Altre statistiche|Mer statistikk|통계 더 보기
@@ -385,6 +385,7 @@ Summer|Verano|Été|Sommer|Estate|Sommer|여름
 Ink|Tinta|Encre|Tinte|Inchiostro|Blekk|먹
 Switch tabs|Cambiar de pestaña|Changer d’onglet|Tab wechseln|Cambia scheda|Bytt fane|탭 전환
 Sync|Sincronización|Synchronisation|Synchronisierung|Sincronizzazione|Synkronisering|동기화
+Sync & backup|Sincronización y copias|Synchronisation et sauvegarde|Synchronisierung & Sicherung|Sincronizzazione e backup|Synkronisering og sikkerhetskopi|동기화 및 백업
 Sync now|Sincronizar ahora|Synchroniser|Jetzt synchronisieren|Sincronizza ora|Synkroniser nå|지금 동기화
 Synonyms|Sinónimos|Synonymes|Synonyme|Sinonimi|Synonymer|동의어
 Synopsis|Sinopsis|Synopsis|Handlung|Trama|Sammendrag|줄거리
@@ -411,6 +412,7 @@ Times rewatched|Veces vuelto a ver|Nombre de revisionnages|Erneut gesehen|Volte 
 Tint|Color de acento|Couleur d’accent|Akzentfarbe|Colore d’accento|Aksentfarge|강조 색상
 Title|Título|Titre|Titel|Titolo|Tittel|제목
 Title language|Idioma de los títulos|Langue des titres|Sprache der Titel|Lingua dei titoli|Språk på titler|제목 언어
+Title pages|Fichas de títulos|Fiches des titres|Titelseiten|Schede dei titoli|Tittelsider|작품 페이지
 Title, or an AniList or MyAnimeList link|Título, o un enlace de AniList o MyAnimeList|Titre, ou lien AniList ou MyAnimeList|Titel oder AniList-/MyAnimeList-Link|Titolo, o link AniList o MyAnimeList|Tittel, eller lenke til AniList eller MyAnimeList|제목 또는 AniList, MyAnimeList 링크
 Titles|Títulos|Titres|Titel|Titoli|Titler|작품
 Titles I stopped watching or reading|Títulos que dejé de ver o leer|Titres que j’ai arrêté de regarder ou lire|Titel, die ich nicht weiterschaue oder -lese|Titoli che ho smesso di guardare o leggere|Titler jeg sluttet å se eller lese|보거나 읽다가 멈춘 작품
@@ -436,7 +438,6 @@ Waiting for the browser…|Esperando al navegador…|En attente du navigateur…
 Watching|Viendo|En cours|Schaue ich|In visione|Ser på|보는 중
 Watching and reading|Viendo y leyendo|En cours de visionnage et de lecture|Am Schauen und Lesen|In visione e in lettura|Ser og leser|보는 중 및 읽는 중
 Website|Sitio web|Site web|Website|Sito web|Nettsted|웹사이트
-Widget & automation|Widget y automatización|Widget et automatisation|Widget & Automatisierung|Widget e automazione|Widget og automatisering|위젯 및 자동화
 Windows|Windows|Windows|Windows|Windows|Windows|Windows
 Winter|Invierno|Hiver|Winter|Inverno|Vinter|겨울
 With Google, Kuro makes calendars of its own in your account and keeps the one you choose up to date. It cannot see or change your other calendars.|Con Google, Kuro crea calendarios propios en tu cuenta y mantiene al día el que elijas. No puede ver ni cambiar tus otros calendarios.|Avec Google, Kuro crée ses propres agendas dans ton compte et tient à jour celui que tu choisis. Il ne peut ni voir ni modifier tes autres agendas.|Mit Google legt Kuro eigene Kalender in deinem Konto an und hält den gewählten aktuell. Deine anderen Kalender kann Kuro weder sehen noch ändern.|Con Google, Kuro crea calendari tutti suoi nel tuo account e tiene aggiornato quello che scegli. Non può vedere né modificare gli altri tuoi calendari.|Med Google lager Kuro egne kalendere i kontoen din og holder den du velger oppdatert. Den kan ikke se eller endre de andre kalenderne dine.|Google을 사용하면 Kuro가 계정에 전용 캘린더를 만들고 선택한 캘린더를 최신 상태로 유지합니다. 다른 캘린더는 보거나 바꿀 수 없습니다.

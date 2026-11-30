@@ -43,7 +43,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         rows::trailing(ui, |ui| {
             let label = t("Calendar settings");
             if widgets::icon_button_colored(ui, &p, icons::SLIDERS, label, p.tint, false).clicked() {
-                app.act(Act::Push(Route::Settings(SettingsPage::Widgets)));
+                app.act(Act::Push(Route::Settings(SettingsPage::Integrations)));
             }
             super::heading(ui, &p, super::tab_label(crate::app::Tab::Calendar));
         });

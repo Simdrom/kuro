@@ -18,13 +18,13 @@ use crate::{format, icon, icons};
 pub fn page_label(p: SettingsPage) -> &'static str {
     match p {
         SettingsPage::General => t("General"),
-        SettingsPage::Lists => t("Lists"),
         SettingsPage::Accounts => t("Accounts"),
-        SettingsPage::Notifications => t("Notifications"),
-        SettingsPage::Gestures => t("Mouse & keyboard"),
         SettingsPage::Appearance => t("Appearance"),
-        SettingsPage::Widgets => t("Widget & automation"),
-        SettingsPage::Data => t("Data & caches"),
+        SettingsPage::Lists => t("Lists & titles"),
+        SettingsPage::Notifications => t("Notifications"),
+        SettingsPage::Data => t("Sync & backup"),
+        SettingsPage::Integrations => t("Integrations"),
+        SettingsPage::Gestures => t("Mouse & keyboard"),
         SettingsPage::About => t("About"),
     }
 }
@@ -32,13 +32,13 @@ pub fn page_label(p: SettingsPage) -> &'static str {
 fn page_icon(p: SettingsPage) -> &'static str {
     match p {
         SettingsPage::General => icons::GEAR,
-        SettingsPage::Lists => icons::LIST_BULLETS,
         SettingsPage::Accounts => icons::USER,
-        SettingsPage::Notifications => icons::BELL,
-        SettingsPage::Gestures => icons::MOUSE,
         SettingsPage::Appearance => icons::PALETTE,
-        SettingsPage::Widgets => icons::APP_WINDOW,
-        SettingsPage::Data => icons::DATABASE,
+        SettingsPage::Lists => icons::LIST_BULLETS,
+        SettingsPage::Notifications => icons::BELL,
+        SettingsPage::Data => icons::CLOUD_ARROW_UP,
+        SettingsPage::Integrations => icons::APP_WINDOW,
+        SettingsPage::Gestures => icons::MOUSE,
         SettingsPage::About => icons::INFO,
     }
 }
@@ -128,13 +128,13 @@ pub fn page(app: &mut App, ui: &mut Ui, page: SettingsPage) {
         ui.set_max_width(ui.available_width().min(720.0));
         match page {
             SettingsPage::General => general(app, ui),
-            SettingsPage::Lists => lists(app, ui),
             SettingsPage::Accounts => accounts(app, ui),
-            SettingsPage::Notifications => notifications(app, ui),
-            SettingsPage::Gestures => gestures(app, ui),
             SettingsPage::Appearance => appearance(app, ui),
-            SettingsPage::Widgets => widgets_page(app, ui),
+            SettingsPage::Lists => lists(app, ui),
+            SettingsPage::Notifications => notifications(app, ui),
             SettingsPage::Data => data(app, ui),
+            SettingsPage::Integrations => integrations(app, ui),
+            SettingsPage::Gestures => gestures(app, ui),
             SettingsPage::About => about(app, ui),
         }
     });
@@ -161,42 +161,10 @@ fn general(app: &mut App, ui: &mut Ui) {
             format::title_language(v).into()
         });
     });
-    section(ui, &p, t("Navigation"));
-    card(ui, &p, |ui| {
-        toggle_row(ui, &p, icons::SIDEBAR_SIMPLE, t("Show sidebar"), &mut s.sidebar);
-        separator(ui, &p);
-        toggle_row(ui, &p, icons::BOOKS, t("Separate anime and manga tabs"), &mut s.separate_tabs);
-        separator(ui, &p);
-        toggle_row(ui, &p, icons::SUN, t("Show the current season as icon"), &mut s.season_icon);
-        separator(ui, &p);
-        let label = t("Open first");
-        select_row(ui, &p, icons::HOUSE, label, &mut s.default_kind, &MediaKind::ALL, |k| {
-            format::kind(k).into()
-        });
-    });
-    section(ui, &p, t("Display"));
-    card(ui, &p, |ui| {
-        toggle_row(ui, &p, icons::EYE_SLASH, t("Show adult titles"), &mut s.show_adult);
-        separator(ui, &p);
-        toggle_row(ui, &p, icons::THUMBS_UP, t("Show recommendations"), &mut s.show_recommendations);
-        separator(ui, &p);
-        toggle_row(ui, &p, icons::NOTE, t("Show reviews"), &mut s.show_reviews);
-        separator(ui, &p);
-        toggle_row(ui, &p, icons::CLOCK, t("Show when an entry was updated"), &mut s.show_updated);
-        separator(ui, &p);
-        toggle_row(ui, &p, icons::WARNING, t("Ask before removing a title"), &mut s.confirm_delete);
-    });
-    section(ui, &p, t("Openings & endings"));
-    card(ui, &p, |ui| {
-        toggle_row(ui, &p, icons::MUSIC_NOTES, t("Show openings and endings"), &mut s.show_themes);
-        separator(ui, &p);
-        let label = t("Find songs on");
-        select_row(ui, &p, icons::MAGNIFYING_GLASS, label, &mut s.music, &MusicSearch::ALL, |v| {
-            format::music(v).into()
-        });
-    });
     section(ui, &p, t("Windows"));
     card(ui, &p, |ui| {
+        toggle_row(ui, &p, icons::PLAY, t("Start with Windows"), &mut s.autostart);
+        separator(ui, &p);
         toggle_row(
             ui,
             &p,
@@ -204,8 +172,6 @@ fn general(app: &mut App, ui: &mut Ui) {
             t("Keep running in the tray when closed"),
             &mut s.close_to_tray,
         );
-        separator(ui, &p);
-        toggle_row(ui, &p, icons::PLAY, t("Start with Windows"), &mut s.autostart);
     });
 }
 
@@ -216,7 +182,7 @@ fn lists(app: &mut App, ui: &mut Ui) {
     card(ui, &p, |ui| {
         row(ui, &p, icons::BOOKS, t("My List"), |ui| super::rows::layout_switch(ui, &p, &mut s.list_layout));
         separator(ui, &p);
-        row(ui, &p, icons::STAR, t("Seasonal, ranking and search"), |ui| {
+        row(ui, &p, icons::MAGNIFYING_GLASS, t("Seasonal, ranking and search"), |ui| {
             super::rows::layout_switch(ui, &p, &mut s.browse_layout);
         });
         separator(ui, &p);
@@ -226,6 +192,12 @@ fn lists(app: &mut App, ui: &mut Ui) {
         });
         separator(ui, &p);
         toggle_row(ui, &p, icons::PENCIL_SIMPLE, t("Show edit button"), &mut s.show_edit_button);
+        separator(ui, &p);
+        toggle_row(ui, &p, icons::CLOCK, t("Show when an entry was updated"), &mut s.show_updated);
+        separator(ui, &p);
+        toggle_row(ui, &p, icons::EYE_SLASH, t("Show adult titles"), &mut s.show_adult);
+        separator(ui, &p);
+        toggle_row(ui, &p, icons::WARNING, t("Ask before removing a title"), &mut s.confirm_delete);
     });
     section(ui, &p, t("Posters"));
     card(ui, &p, |ui| {
@@ -241,6 +213,19 @@ fn lists(app: &mut App, ui: &mut Ui) {
         });
         separator(ui, &p);
         toggle_row(ui, &p, icons::STAR, t("Show scores"), &mut s.poster_scores);
+    });
+    section(ui, &p, t("Title pages"));
+    card(ui, &p, |ui| {
+        toggle_row(ui, &p, icons::THUMBS_UP, t("Show recommendations"), &mut s.show_recommendations);
+        separator(ui, &p);
+        toggle_row(ui, &p, icons::NOTE, t("Show reviews"), &mut s.show_reviews);
+        separator(ui, &p);
+        toggle_row(ui, &p, icons::MUSIC_NOTES, t("Show openings and endings"), &mut s.show_themes);
+        separator(ui, &p);
+        let label = t("Find songs on");
+        select_row(ui, &p, icons::MAGNIFYING_GLASS, label, &mut s.music, &MusicSearch::ALL, |v| {
+            format::music(v).into()
+        });
     });
 }
 
@@ -290,8 +275,16 @@ fn accounts(app: &mut App, ui: &mut Ui) {
         {
             app.act(Act::Push(Route::Kioku));
         }
+        separator(ui, &p);
+        let label = t("kioku.auto");
+        select_row(ui, &p, icons::ARROWS_CLOCKWISE, label, &mut app.s.kioku_check, &Every::ALL, |v| {
+            format::every(v).into()
+        });
+        separator(ui, &p);
+        toggle_row(ui, &p, icons::TRAY_ARROW_DOWN, t("kioku.downloads"), &mut app.s.watch_downloads);
     });
     note(ui, &p, t("kioku.settings.note"));
+    note(ui, &p, t("kioku.auto.note"));
 }
 
 fn service(app: &mut App, ui: &mut Ui, s: Service) {
@@ -423,6 +416,8 @@ fn notifications(app: &mut App, ui: &mut Ui) {
         select_row(ui, &p, icons::CLOCK, label, &mut n.date_hour, &hours, |h| format!("{h:02}:00"));
     });
     note(ui, &p, t("Notifications arrive while the app is open or in the tray."));
+    reminders_section(app, ui);
+    let n = &mut app.s.notifications;
     let muted = n.muted.clone();
     if !muted.is_empty() {
         section(ui, &p, t("Muted"));
@@ -566,9 +561,22 @@ fn appearance(app: &mut App, ui: &mut Ui) {
         separator(ui, &p);
         toggle_row(ui, &p, icons::CONFETTI, t("Confetti when I complete a title"), &mut s.confetti);
     });
+    section(ui, &p, t("Navigation"));
+    card(ui, &p, |ui| {
+        toggle_row(ui, &p, icons::SIDEBAR_SIMPLE, t("Show sidebar"), &mut s.sidebar);
+        separator(ui, &p);
+        toggle_row(ui, &p, icons::BOOKS, t("Separate anime and manga tabs"), &mut s.separate_tabs);
+        separator(ui, &p);
+        toggle_row(ui, &p, icons::SUN, t("Show the current season as icon"), &mut s.season_icon);
+        separator(ui, &p);
+        let label = t("Open first");
+        select_row(ui, &p, icons::HOUSE, label, &mut s.default_kind, &MediaKind::ALL, |k| {
+            format::kind(k).into()
+        });
+    });
 }
 
-fn widgets_page(app: &mut App, ui: &mut Ui) {
+fn integrations(app: &mut App, ui: &mut Ui) {
     let p = app.p;
     section(ui, &p, t("Desktop widget"));
     card(ui, &p, |ui| {
@@ -591,36 +599,7 @@ fn widgets_page(app: &mut App, ui: &mut Ui) {
             "A small window above the others with your progress and statistics. It opens again with Kuro if you leave it open.",
         ),
     );
-    backup_section(app, ui);
-    section(ui, &p, t("Sync"));
-    card(ui, &p, |ui| {
-        let hours = [0, 1, 3, 6, 12, 24];
-        let label = t("Bring in changes made elsewhere");
-        select_row(ui, &p, icons::CLOUD_ARROW_UP, label, &mut app.s.refresh_hours, &hours, |h| match h {
-            0 => t("Off").to_owned(),
-            1 => t("Every hour").to_owned(),
-            h => tf("Every {} hours", &[&h]),
-        });
-    });
-    note(
-        ui,
-        &p,
-        t(
-            "Your list is read again from your account, so changes made on the website or another device show up without refreshing. Your own changes are always sent right away.",
-        ),
-    );
     calendar_section(app, ui);
-    reminders_section(app, ui);
-    section(ui, &p, super::kioku::NAME);
-    card(ui, &p, |ui| {
-        let label = t("kioku.auto");
-        select_row(ui, &p, icons::CLOCK_COUNTER_CLOCKWISE, label, &mut app.s.kioku_check, &Every::ALL, |v| {
-            format::every(v).into()
-        });
-        separator(ui, &p);
-        toggle_row(ui, &p, icons::TRAY_ARROW_DOWN, t("kioku.downloads"), &mut app.s.watch_downloads);
-    });
-    note(ui, &p, t("kioku.auto.note"));
     links_section(app, ui);
 }
 
@@ -787,9 +766,7 @@ fn backup_section(app: &mut App, ui: &mut Ui) {
     card(ui, &p, |ui| {
         let b = &mut app.s.backup;
         let label = t("Back up my list");
-        select_row(ui, &p, icons::ARROWS_CLOCKWISE, label, &mut b.every, &Every::ALL, |v| {
-            format::every(v).into()
-        });
+        select_row(ui, &p, icons::CLOCK, label, &mut b.every, &Every::ALL, |v| format::every(v).into());
         separator(ui, &p);
         widgets::wide_row(ui, &p, icons::EXPORT, t("Folder"), |ui| {
             if widgets::button(ui, &p, "", t("Choose…"), false).clicked() {
@@ -879,6 +856,45 @@ fn data(app: &mut App, ui: &mut Ui) {
         app.image_bytes = Some(0);
         app.bg.image_cache_size();
     }
+    section(ui, &p, t("Sync"));
+    card(ui, &p, |ui| {
+        let hours = [0, 1, 3, 6, 12, 24];
+        let label = t("Bring in changes made elsewhere");
+        select_row(ui, &p, icons::ARROWS_CLOCKWISE, label, &mut app.s.refresh_hours, &hours, |h| match h {
+            0 => t("Off").to_owned(),
+            1 => t("Every hour").to_owned(),
+            h => tf("Every {} hours", &[&h]),
+        });
+        separator(ui, &p);
+        widgets::wide_row(ui, &p, icons::CLOUD_ARROW_UP, t("Changes waiting to sync"), |ui| {
+            if widgets::button(ui, &p, "", t("Sync now"), false).clicked() {
+                app.bg.sync();
+            }
+            widgets::dim(ui, &p, app.unsynced.to_string());
+        });
+    });
+    note(
+        ui,
+        &p,
+        t(
+            "Your list is read again from your account, so changes made on the website or another device show up without refreshing. Your own changes are always sent right away.",
+        ),
+    );
+    backup_section(app, ui);
+    section(ui, &p, t("Export & import"));
+    card(ui, &p, |ui| {
+        widgets::wide_row(ui, &p, icons::EXPORT, t("Save your list to a file"), |ui| {
+            if widgets::button(ui, &p, "", t("Export…"), false).clicked() {
+                app.bg.export(app.s.primary);
+            }
+        });
+        separator(ui, &p);
+        widgets::wide_row(ui, &p, icons::TRAY_ARROW_DOWN, t("Restore a list from a file"), |ui| {
+            if widgets::button(ui, &p, "", t("Import…"), false).clicked() {
+                app.bg.import();
+            }
+        });
+    });
     section(ui, &p, t("Caches"));
     card(ui, &p, |ui| {
         let n = app.image_bytes.unwrap_or(0);
@@ -903,29 +919,6 @@ fn data(app: &mut App, ui: &mut Ui) {
                 app.tracks.clear();
             }
             widgets::dim(ui, &p, format::bytes(n));
-        });
-    });
-    section(ui, &p, t("Backup"));
-    card(ui, &p, |ui| {
-        widgets::wide_row(ui, &p, icons::EXPORT, t("Save your list to a file"), |ui| {
-            if widgets::button(ui, &p, "", t("Export…"), false).clicked() {
-                app.bg.export(app.s.primary);
-            }
-        });
-        separator(ui, &p);
-        widgets::wide_row(ui, &p, icons::TRAY_ARROW_DOWN, t("Restore a list from a file"), |ui| {
-            if widgets::button(ui, &p, "", t("Import…"), false).clicked() {
-                app.bg.import();
-            }
-        });
-    });
-    section(ui, &p, t("Sync"));
-    card(ui, &p, |ui| {
-        widgets::wide_row(ui, &p, icons::CLOUD_ARROW_UP, t("Changes waiting to sync"), |ui| {
-            if widgets::button(ui, &p, "", t("Sync now"), false).clicked() {
-                app.bg.sync();
-            }
-            widgets::dim(ui, &p, app.unsynced.to_string());
         });
     });
 }
