@@ -91,6 +91,7 @@ pub struct App {
     pub sync_error: Option<(Service, ApiError)>,
     pub image_bytes: Option<u64>,
     pub cache_bytes: Option<u64>,
+    pub app_cache_bytes: Option<u64>,
     pub kioku: KiokuView,
     /// Newest automatic backup in the chosen folder, once known.
     pub last_backup: Option<String>,
@@ -239,6 +240,7 @@ impl App {
             sync_error: None,
             image_bytes: None,
             cache_bytes: None,
+            app_cache_bytes: None,
             kioku: KiokuView::default(),
             last_backup: None,
             backup_error: None,

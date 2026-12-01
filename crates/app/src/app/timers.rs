@@ -38,14 +38,20 @@ impl App {
         }
     }
 
-    /// Asks whether a newer Kuro is out every few hours; the answer is
-    /// reused for a day, so GitHub is asked at most once a day.
+    /// Asks whether a newer Kuro is out at start and every few hours.
     fn check_updates(&mut self) {
         if !self.s.check_updates || !self.bg.online() || self.time < self.update_at {
             return;
         }
         self.update_at = self.time + 6.0 * 3600.0;
         self.bg.latest_release();
+    }
+
+    /// Forgets the newest release known and asks for it again now.
+    pub(crate) fn clear_app_cache(&mut self) {
+        self.update = None;
+        self.update_at = 0.0;
+        self.next_tick = 0.0;
     }
 
     /// Keeps a newer release unless it was skipped, and says so once per version.

@@ -48,7 +48,7 @@ impl App {
                 self.routes.pop();
             }
             Act::Go(tab) => {
-                self.cache_bytes = None;
+                (self.cache_bytes, self.app_cache_bytes) = (None, None);
                 if self.tab != tab {
                     self.routes.clear();
                 }

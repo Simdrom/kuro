@@ -447,14 +447,15 @@ impl Store {
         Ok(())
     }
 
-    pub fn clear_cache(&self) -> Result<()> {
-        self.db.execute("DELETE FROM cache", [])?;
+    /// Clears the rows Kuro keeps about itself (`app`) or about titles (the rest).
+    pub fn clear_cache(&self, app: bool) -> Result<()> {
+        self.db.execute(&format!("DELETE FROM cache WHERE {}", cache_part(app)), [])?;
         Ok(())
     }
 
-    pub fn cache_bytes(&self) -> Result<u64> {
-        let n: i64 =
-            self.db.query_row("SELECT COALESCE(SUM(LENGTH(json)),0) FROM cache", [], |r| r.get(0))?;
+    pub fn cache_bytes(&self, app: bool) -> Result<u64> {
+        let sql = format!("SELECT COALESCE(SUM(LENGTH(json)),0) FROM cache WHERE {}", cache_part(app));
+        let n: i64 = self.db.query_row(&sql, [], |r| r.get(0))?;
         Ok(n.max(0) as u64)
     }
 
@@ -532,6 +533,11 @@ fn queue(db: &Connection, target: Service, m: MediaRef, change: &Change) -> Resu
         params![target.key(), m.service.key(), m.kind.key(), m.id as i64, serde_json::to_string(change)?],
     )?;
     Ok(())
+}
+
+/// Cache rows about Kuro itself rather than about titles: the newest release.
+fn cache_part(app: bool) -> &'static str {
+    if app { "key='latest-release'" } else { "key<>'latest-release'" }
 }
 
 #[cfg(test)]
@@ -652,6 +658,19 @@ mod tests {
         assert_eq!(s.cached::<String>("k", 160).unwrap(), None);
         s.prune(100 + 10 * 86_400, 5).unwrap();
         assert_eq!(s.cached::<Vec<i32>>("k", 160).unwrap(), None);
+    }
+
+    #[test]
+    fn app_and_title_caches_clear_apart() {
+        let s = Store::in_memory().unwrap();
+        s.put_cache("latest-release", &"0.6.0", 100).unwrap();
+        s.put_cache("detail:1", &"x", 100).unwrap();
+        assert!(s.cache_bytes(true).unwrap() > 0 && s.cache_bytes(false).unwrap() > 0);
+        s.clear_cache(true).unwrap();
+        assert_eq!(s.cached::<String>("latest-release", 100).unwrap(), None);
+        assert!(s.cached::<String>("detail:1", 100).unwrap().is_some());
+        s.clear_cache(false).unwrap();
+        assert_eq!(s.cache_bytes(false).unwrap(), 0);
     }
 
     #[test]
