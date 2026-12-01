@@ -1,11 +1,11 @@
 //! Account summary, statistics and every preference.
 
-use eframe::egui::{self, Align2, CornerRadius, RichText, Role, Sense, Ui, WidgetInfo, vec2};
+use eframe::egui::{self, Align2, RichText, Role, Sense, Ui, WidgetInfo, vec2};
 use kuro_api::oauth;
 use kuro_core::backup;
 use kuro_core::settings::{
-    AppIcon, Every, GOOGLE_CALENDAR_NAME, GestureAction, MusicSearch, PosterProgress, ScoreDisplay, Theme,
-    Tint,
+    AppIcon, Corners, Density, Every, GOOGLE_CALENDAR_NAME, GestureAction, MusicSearch, PosterProgress,
+    ScoreDisplay, Theme, Tint,
 };
 use kuro_core::{ListStatus, MediaKind, Service, TitleLanguage, stats};
 
@@ -160,6 +160,11 @@ fn general(app: &mut App, ui: &mut Ui) {
         select_row(ui, &p, icons::TEXT_AA, label, &mut s.title_language, &all, |v| {
             format::title_language(v).into()
         });
+        separator(ui, &p);
+        let label = t("Time format");
+        select_row(ui, &p, icons::CLOCK, label, &mut s.clock_12h, &[false, true], |twelve| {
+            format::hour_minute(21, 0, twelve)
+        });
     });
     section(ui, &p, t("Windows"));
     card(ui, &p, |ui| {
@@ -250,7 +255,7 @@ fn accounts(app: &mut App, ui: &mut Ui) {
             let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width(), 48.0), Sense::click());
             r.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, on, name));
             if r.hovered() || r.has_focus() {
-                ui.painter().rect_filled(rect.expand2(vec2(8.0, 0.0)), CornerRadius::same(8), p.hover);
+                ui.painter().rect_filled(rect.expand2(vec2(8.0, 0.0)), p.round(8), p.hover);
             }
             let w = rect.width() - 30.0;
             widgets::paint_text(ui, rect.min + vec2(0.0, 5.0), name, theme::regular(14.0), p.text, w, 1);
@@ -413,7 +418,10 @@ fn notifications(app: &mut App, ui: &mut Ui) {
         separator(ui, &p);
         let hours: Vec<u32> = (0..24).collect();
         let label = t("Preferred hour when only the date is known");
-        select_row(ui, &p, icons::CLOCK, label, &mut n.date_hour, &hours, |h| format!("{h:02}:00"));
+        let twelve = app.s.clock_12h;
+        select_row(ui, &p, icons::CLOCK, label, &mut n.date_hour, &hours, |h| {
+            format::hour_minute(h as i8, 0, twelve)
+        });
     });
     note(ui, &p, t("Notifications arrive while the app is open or in the tray."));
     reminders_section(app, ui);
@@ -492,11 +500,13 @@ fn appearance(app: &mut App, ui: &mut Ui) {
     let themes = Theme::ALL.map(|v| (v, format::theme(v)));
     widgets::segmented(ui, &p, &mut s.theme, &themes);
     section(ui, &p, t("Tint"));
+    // Windows' own colour comes first, when Windows has one.
+    let accent = app.accent.0.map(|c| p.with_tint(c).tint);
     card(ui, &p, |ui| {
         ui.horizontal_wrapped(|ui| {
-            for v in Tint::ALL {
+            let tints = accent.map(|c| (Tint::System, c)).into_iter();
+            for (v, c) in tints.chain(Tint::ALL.map(|v| (v, theme::tint_color(v, p.dark)))) {
                 let on = s.tint == v;
-                let c = theme::tint_color(v, p.dark);
                 let (rect, r) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::click());
                 r.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, on, format::tint(v)));
                 ui.painter().circle_filled(rect.center(), 14.0, c);
@@ -504,15 +514,22 @@ fn appearance(app: &mut App, ui: &mut Ui) {
                     let w = if on { 2.5 } else { 1.0 };
                     ui.painter().circle_stroke(rect.center(), 18.0, egui::Stroke::new(w, c));
                 }
-                if on {
-                    let font = theme::icon(15.0);
-                    ui.painter().text(rect.center(), Align2::CENTER_CENTER, icons::CHECK, font, theme::on(c));
-                }
+                let mark = if on {
+                    icons::CHECK
+                } else if v == Tint::System {
+                    icons::APP_WINDOW
+                } else {
+                    ""
+                };
+                let font = theme::icon(if on { 15.0 } else { 13.0 });
+                ui.painter().text(rect.center(), Align2::CENTER_CENTER, mark, font, theme::on(c));
                 if r.on_hover_text(format::tint(v)).clicked() {
                     s.tint = v;
                 }
             }
         });
+        separator(ui, &p);
+        toggle_row(ui, &p, icons::IMAGE, t("Color each title's page like its cover"), &mut s.cover_tint);
     });
     section(ui, &p, t("App icon"));
     card(ui, &p, |ui| {
@@ -533,7 +550,7 @@ fn appearance(app: &mut App, ui: &mut Ui) {
                 egui::Image::from_texture(&tex).paint_at(ui, pic);
                 if on || r.hovered() || r.has_focus() {
                     let st = egui::Stroke::new(if on { 2.5 } else { 1.0 }, p.tint);
-                    ui.painter().rect_stroke(pic.expand(4.0), 18, st, egui::StrokeKind::Outside);
+                    ui.painter().rect_stroke(pic.expand(4.0), p.rad(18), st, egui::StrokeKind::Outside);
                 }
                 let at = rect.center_bottom() - vec2(0.0, 8.0);
                 ui.painter().text(
@@ -556,6 +573,16 @@ fn appearance(app: &mut App, ui: &mut Ui) {
         select_row(ui, &p, icons::TEXT_AA, label, &mut s.zoom, &zooms, |z| {
             format!("{} %", (z * 100.0).round())
         });
+        separator(ui, &p);
+        let label = t("Density");
+        select_row(ui, &p, icons::ARROWS_OUT_SIMPLE, label, &mut s.density, &Density::ALL, |v| {
+            format::density(v).into()
+        });
+        separator(ui, &p);
+        let label = t("Corners");
+        select_row(ui, &p, icons::CARDS, label, &mut s.corners, &Corners::ALL, |v| format::corners(v).into());
+        separator(ui, &p);
+        toggle_row(ui, &p, icons::EYE, t("Higher contrast"), &mut s.high_contrast);
         separator(ui, &p);
         toggle_row(ui, &p, icons::SPARKLE, t("Animations"), &mut s.animations);
         separator(ui, &p);

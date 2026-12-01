@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use eframe::egui::{self, Align2, CornerRadius, CursorIcon, Role, Sense, Ui, WidgetInfo, pos2, vec2};
+use eframe::egui::{self, Align2, CursorIcon, Role, Sense, Ui, WidgetInfo, pos2, vec2};
 use kuro_core::list::{self, Filter, SortKey};
 use kuro_core::{Format, ListEntry, ListStatus, MediaKind, Service};
 
@@ -171,10 +171,10 @@ fn statuses(app: &mut App, ui: &mut Ui, kind: MediaKind) {
             } else {
                 p.card
             };
-            ui.painter().rect_filled(rect, CornerRadius::same(9), fill);
+            ui.painter().rect_filled(rect, p.round(9), fill);
             if on || r.has_focus() {
                 let st = egui::Stroke::new(1.5, p.tint);
-                ui.painter().rect_stroke(rect, CornerRadius::same(9), st, egui::StrokeKind::Inside);
+                ui.painter().rect_stroke(rect, p.round(9), st, egui::StrokeKind::Inside);
             }
             let mut x = rect.left() + 12.0;
             if let Some(s) = s {
@@ -333,8 +333,10 @@ pub fn sign_in_card(app: &mut App, ui: &mut Ui) {
             let text = if signed { tf("{} connected", &[&s.name()]) } else { s.name().to_owned() };
             let text =
                 egui::RichText::new(text).font(theme::bold(15.0)).color(egui::Color32::from_rgb(22, 60, 130));
-            let b =
-                egui::Button::new(text).fill(fg).corner_radius(9).min_size(vec2(ui.available_width(), 34.0));
+            let b = egui::Button::new(text)
+                .fill(fg)
+                .corner_radius(p.round(9))
+                .min_size(vec2(ui.available_width(), 34.0));
             if ui.add_enabled(!signed, b).clicked() {
                 if app.bg.api.can_sign_in(s) {
                     app.act(Act::Login(s));

@@ -6,7 +6,7 @@ use eframe::egui::{
     self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin, Shadow, Stroke, Vec2,
 };
 use kuro_core::ListStatus;
-use kuro_core::settings::{Theme, Tint};
+use kuro_core::settings::{Corners, Settings, Theme, Tint};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Palette {
@@ -28,6 +28,10 @@ pub struct Palette {
     pub green: Color32,
     pub orange: Color32,
     pub red: Color32,
+    /// Spacing relative to normal density.
+    pub density: f32,
+    /// Corner radii relative to the rounded look; 0 for square corners.
+    pub corner: f32,
 }
 
 const fn hex(v: u32) -> Color32 {
@@ -52,6 +56,8 @@ pub fn tint_color(t: Tint, dark: bool) -> Color32 {
         (Tint::Pink, false) => 0xBE2350,
         (Tint::Red, true) => 0xFF6259,
         (Tint::Red, false) => 0xBB2B24,
+        // Without a colour from Windows.
+        (Tint::System, dark) => return tint_color(Tint::Blue, dark),
     })
 }
 
@@ -86,14 +92,72 @@ pub fn for_white_text(mut c: Color32) -> Color32 {
     c
 }
 
+/// Lightens `c` on dark themes, darkens it on light ones, until it reads on every one of `on`.
+pub fn readable(mut c: Color32, on: &[Color32], dark: bool) -> Color32 {
+    let to = if dark { Color32::WHITE } else { Color32::BLACK };
+    for _ in 0..60 {
+        if on.iter().all(|&b| contrast(c, b) >= 4.5) {
+            break;
+        }
+        c = blend(c, to, 0.05);
+    }
+    c
+}
+
 impl Palette {
     pub fn new(theme: Theme, system_dark: bool, tint: Tint) -> Self {
+        Self::build(theme, system_dark, tint, None, false)
+    }
+
+    /// The palette the settings ask for. `accent` is the colour chosen in Windows, if known.
+    pub fn from_settings(s: &Settings, system_dark: bool, accent: Option<Color32>) -> Self {
+        let mut p = Self::build(s.theme, system_dark, s.tint, accent, s.high_contrast);
+        p.density = s.density.scale();
+        p.corner = if s.corners == Corners::Square { 0.0 } else { 1.0 };
+        p
+    }
+
+    fn build(theme: Theme, system_dark: bool, tint: Tint, accent: Option<Color32>, high: bool) -> Self {
         let dark = match theme {
             Theme::System => system_dark,
             Theme::Light => false,
             Theme::Dark | Theme::Black => true,
         };
-        let tint = tint_color(tint, dark);
+        let mut p = Self::base(theme, dark, tint_color(tint, dark));
+        if let (Tint::System, Some(c)) = (tint, accent) {
+            p = p.with_tint(c);
+        }
+        if high {
+            p.dim = blend(p.dim, p.text, 0.45);
+            p.faint = p.dim;
+            p.line = blend(p.line, p.text, 0.3);
+        }
+        p
+    }
+
+    /// The same palette with `c` as its accent, adjusted until it reads.
+    #[must_use]
+    pub fn with_tint(mut self, c: Color32) -> Self {
+        self.tint = readable(c, &[self.bg, self.card], self.dark);
+        self.fill = for_white_text(self.tint);
+        self
+    }
+
+    /// A corner radius of `r` in the rounded look, scaled to the chosen corners.
+    pub fn rad(&self, r: u8) -> u8 {
+        (f32::from(r) * self.corner).round() as u8
+    }
+
+    pub fn round(&self, r: u8) -> CornerRadius {
+        CornerRadius::same(self.rad(r))
+    }
+
+    /// A gap of `v` at normal density, scaled to the chosen density.
+    pub fn space(&self, v: f32) -> f32 {
+        (v * self.density).round()
+    }
+
+    fn base(theme: Theme, dark: bool, tint: Color32) -> Self {
         if dark {
             let black = theme == Theme::Black;
             Self {
@@ -114,6 +178,8 @@ impl Palette {
                 green: hex(0x3CCB68),
                 orange: hex(0xFFA62B),
                 red: hex(0xFF6259),
+                density: 1.0,
+                corner: 1.0,
             }
         } else {
             Self {
@@ -134,6 +200,8 @@ impl Palette {
                 green: hex(0x1B7437),
                 orange: hex(0x9A5100),
                 red: hex(0xBB2B24),
+                density: 1.0,
+                corner: 1.0,
             }
         }
     }
@@ -246,7 +314,7 @@ pub fn apply(ctx: &egui::Context, p: &Palette, animations: bool) {
     ctx.set_theme(if p.dark { egui::Theme::Dark } else { egui::Theme::Light });
     ctx.global_style_mut(|s| {
         s.animation_time = if animations { 0.14 } else { 0.0 };
-        s.spacing.item_spacing = Vec2::new(8.0, 6.0);
+        s.spacing.item_spacing = Vec2::new(8.0, p.space(6.0));
         s.spacing.button_padding = Vec2::new(12.0, 6.0);
         s.spacing.interact_size = Vec2::new(40.0, 30.0);
         s.spacing.menu_margin = Margin::same(6);
@@ -268,8 +336,8 @@ pub fn apply(ctx: &egui::Context, p: &Palette, animations: bool) {
         v.panel_fill = p.bg;
         v.window_fill = p.card;
         v.window_stroke = Stroke::new(1.0, p.line);
-        v.window_corner_radius = CornerRadius::same(14);
-        v.menu_corner_radius = CornerRadius::same(10);
+        v.window_corner_radius = p.round(14);
+        v.menu_corner_radius = p.round(10);
         v.extreme_bg_color = p.raised;
         v.text_edit_bg_color = Some(p.raised);
         v.faint_bg_color = p.hover;
@@ -285,7 +353,7 @@ pub fn apply(ctx: &egui::Context, p: &Palette, animations: bool) {
             color: Color32::from_black_alpha(if p.dark { 120 } else { 40 }),
         };
         v.window_shadow = v.popup_shadow;
-        let r = CornerRadius::same(8);
+        let r = p.round(8);
         for (w, fill) in [
             (&mut v.widgets.noninteractive, p.card),
             (&mut v.widgets.inactive, p.raised),
@@ -327,5 +395,31 @@ mod tests {
                 assert!(contrast(p.on_yellow, p.yellow) >= 4.5);
             }
         }
+    }
+
+    #[test]
+    fn any_accent_or_cover_colour_is_made_readable() {
+        let s = |theme, high_contrast| Settings {
+            theme,
+            tint: Tint::System,
+            high_contrast,
+            ..Settings::default()
+        };
+        for theme in [Theme::Light, Theme::Dark, Theme::Black] {
+            for high in [false, true] {
+                for c in [0xFFFF00, 0x000000, 0xFFFFFF, 0x0078D4, 0x101820, 0xF0E0D0] {
+                    let p = Palette::from_settings(&s(theme, high), true, Some(hex(c)));
+                    for bg in [p.bg, p.card] {
+                        assert!(contrast(p.tint, bg) >= 4.5, "{theme:?} {c:06X}");
+                        assert!(contrast(p.dim, bg) >= if high { 7.0 } else { 4.5 }, "{theme:?}");
+                    }
+                    assert!(contrast(Color32::WHITE, p.fill) >= 4.5, "{theme:?} {c:06X}");
+                    let q = Palette::new(theme, true, Tint::Teal).with_tint(hex(c));
+                    assert!(contrast(q.tint, q.card) >= 4.5);
+                }
+            }
+        }
+        let none = Palette::from_settings(&s(Theme::Dark, false), true, None);
+        assert_eq!(none.tint, tint_color(Tint::Blue, true));
     }
 }

@@ -81,10 +81,10 @@ pub(super) fn cell_base(
     let p = app.p;
     let r = ui.interact(rect, ui.scope_id().with(id), Sense::click());
     widgets::label_a11y(&r, Role::Button, name);
-    ui.painter().rect_filled(rect, widgets::RADIUS, if r.hovered() { p.hover } else { p.card });
+    ui.painter().rect_filled(rect, p.round(12), if r.hovered() { p.hover } else { p.card });
     if r.has_focus() {
         let s = egui::Stroke::new(2.0, p.tint);
-        ui.painter().rect_stroke(rect, widgets::RADIUS, s, egui::StrokeKind::Inside);
+        ui.painter().rect_stroke(rect, p.round(12), s, egui::StrokeKind::Inside);
     }
     r.on_hover_cursor(CursorIcon::PointingHand)
 }

@@ -31,6 +31,8 @@ pub enum Tint {
     Purple,
     Pink,
     Red,
+    /// The accent colour chosen in Windows.
+    System,
 }
 
 impl Tint {
@@ -47,6 +49,41 @@ pub enum AppIcon {
     Leaf,
     Candy,
     Mono,
+}
+
+/// How much room rows and lists take.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Density {
+    Compact,
+    #[default]
+    Normal,
+    Comfortable,
+}
+
+impl Density {
+    pub const ALL: [Self; 3] = [Self::Compact, Self::Normal, Self::Comfortable];
+
+    /// Spacing relative to normal.
+    pub fn scale(self) -> f32 {
+        match self {
+            Self::Compact => 0.8,
+            Self::Normal => 1.0,
+            Self::Comfortable => 1.2,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Corners {
+    #[default]
+    Rounded,
+    Square,
+}
+
+impl Corners {
+    pub const ALL: [Self; 2] = [Self::Rounded, Self::Square];
 }
 
 impl AppIcon {
@@ -314,6 +351,14 @@ pub struct Settings {
     pub zoom: f32,
     pub confetti: bool,
     pub animations: bool,
+    pub density: Density,
+    pub corners: Corners,
+    /// Stronger secondary text and lines.
+    pub high_contrast: bool,
+    /// A title's page takes its colour from the cover.
+    pub cover_tint: bool,
+    /// `9:00 PM` instead of `21:00`.
+    pub clock_12h: bool,
     // Accounts
     pub primary: Service,
     pub save_both: bool,
@@ -387,6 +432,11 @@ impl Default for Settings {
             zoom: 1.0,
             confetti: true,
             animations: true,
+            density: Density::Normal,
+            corners: Corners::Rounded,
+            high_contrast: false,
+            cover_tint: false,
+            clock_12h: false,
             primary: Service::AniList,
             save_both: true,
             mal_client_id: String::new(),
@@ -499,6 +549,8 @@ Anime "
         let s: Settings = serde_json::from_str(r#"{"tint":"pink"}"#).unwrap();
         assert_eq!(s.tint, Tint::Pink);
         assert!(s.save_both);
+        let s: Settings = serde_json::from_str(r#"{"tint":"system","density":"compact"}"#).unwrap();
+        assert_eq!((s.tint, s.density, s.corners), (Tint::System, Density::Compact, Corners::Rounded));
     }
 
     #[test]

@@ -8,7 +8,7 @@ use std::rc::Rc;
 use common::*;
 use kuro_app::app::{Act, App, Load, Route, SettingsPage, Tab};
 use kuro_core::overview::Section;
-use kuro_core::settings::{ListLayout, Theme};
+use kuro_core::settings::{Corners, Density, ListLayout, Theme};
 use kuro_core::{MediaKind, Store};
 
 fn shot(h: &mut egui_kittest::Harness<'static, App>, name: &str) {
@@ -147,6 +147,36 @@ fn sizes() {
     shot(&mut h, "s-360-cards");
     h.state_mut().act(Act::Open(m));
     shot(&mut h, "s-360-open");
+}
+
+/// The appearance options at their far ends.
+#[test]
+#[ignore = "needs a GPU"]
+fn looks() {
+    let s = store();
+    for i in 100..112u64 {
+        let status = kuro_core::ListStatus::ALL[i as usize % 5];
+        s.put_entry(&entry(i, MediaKind::Anime, "Iron Orchard", status, (i % 23) as u32)).unwrap();
+    }
+    let mut h = harness_with(s, [1240.0, 820.0], |s| {
+        s.theme = Theme::Dark;
+        s.density = Density::Compact;
+        s.corners = Corners::Square;
+        s.high_contrast = true;
+        s.clock_12h = true;
+    });
+    h.state_mut().lists[0].filter.status = None;
+    shot(&mut h, "look-compact-square");
+    h.state_mut().act(Act::Go(Tab::Settings));
+    h.state_mut().act(Act::Push(Route::Settings(SettingsPage::Appearance)));
+    shot(&mut h, "look-settings");
+    h.state_mut().s.density = Density::Comfortable;
+    h.state_mut().s.corners = Corners::Rounded;
+    h.state_mut().s.theme = Theme::Light;
+    h.state_mut().s.high_contrast = false;
+    shot(&mut h, "look-settings-spacious");
+    h.state_mut().act(Act::Go(Tab::Anime));
+    shot(&mut h, "look-spacious");
 }
 
 /// The Friends tab with one friend, then their profile.

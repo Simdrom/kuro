@@ -198,22 +198,24 @@ pub fn show(
     footer: impl FnOnce(&mut App, &mut Ui),
 ) -> bool {
     let count = items.len();
+    let gap = app.p.space(GAP);
+    let row_h = table_row_height(&app.p);
     match (layout, style) {
-        (ListLayout::Posters, _) => Grid { id, count, min: app.s.poster_width, gap: GAP }.show(
+        (ListLayout::Posters, _) => Grid { id, count, min: app.s.poster_width, gap }.show(
             app,
             ui,
             |w| w * 1.45 + 40.0,
             |app, ui, rect, i| tile(app, ui, rect, &items[i], style),
             footer,
         ),
-        (ListLayout::Cards, Style::Mine { show_status }) => Grid { id, count, min: 310.0, gap: GAP }.show(
+        (ListLayout::Cards, Style::Mine { show_status }) => Grid { id, count, min: 310.0, gap }.show(
             app,
             ui,
             |_| 164.0,
             |app, ui, rect, i| card(app, ui, rect, &items[i], show_status),
             footer,
         ),
-        (ListLayout::Cards, Style::Browse) => Grid { id, count, min: 320.0, gap: GAP }.show(
+        (ListLayout::Cards, Style::Browse) => Grid { id, count, min: 320.0, gap }.show(
             app,
             ui,
             |w| if w < 360.0 { 190.0 } else { 204.0 },
@@ -229,7 +231,7 @@ pub fn show(
             Grid { id, count, min: f32::INFINITY, gap: 0.0 }.show(
                 app,
                 ui,
-                |_| TABLE_ROW,
+                move |_| row_h,
                 |app, ui, rect, i| table_row(app, ui, rect, &items[i], &cols, i),
                 footer,
             )
@@ -501,10 +503,10 @@ fn solid(
     } else {
         base
     };
-    ui.painter().rect_filled(rect, CornerRadius::same(8), bg);
+    ui.painter().rect_filled(rect, p.round(8), bg);
     if b.has_focus() {
         let s = Stroke::new(2.0, p.text);
-        ui.painter().rect_stroke(rect, CornerRadius::same(8), s, StrokeKind::Outside);
+        ui.painter().rect_stroke(rect, p.round(8), s, StrokeKind::Outside);
     }
     let c = pos2(rect.left() + 17.0, rect.center().y);
     ui.painter().text(c, Align2::CENTER_CENTER, icon, theme::icon(15.0), fg);
@@ -516,7 +518,7 @@ fn solid(
 /// Background, border and cover that cards share.
 fn card_base(app: &mut App, ui: &Ui, rect: Rect, shown: Rect, r: &Response, m: &Media, cover: f32) -> Rect {
     let p = app.p;
-    let round = widgets::RADIUS;
+    let round = p.round(12);
     let open = super::is_open(app, m.media_ref());
     let fill = if open {
         theme::blend(p.card, p.tint, 0.14)
@@ -528,7 +530,7 @@ fn card_base(app: &mut App, ui: &Ui, rect: Rect, shown: Rect, r: &Response, m: &
     let pt = ui.painter_at(rect);
     pt.rect_filled(shown, round, fill);
     let pic = Rect::from_min_size(shown.min, vec2(cover, shown.height()));
-    let corner = CornerRadius { nw: 12, sw: 12, ne: 0, se: 0 };
+    let corner = CornerRadius { nw: p.rad(12), sw: p.rad(12), ne: p.rad(0), se: p.rad(0) };
     app.tex.paint_rounded(ui, &p, &app.bg, m.cover.as_deref(), pic, corner);
     if open || r.has_focus() {
         let s = Stroke::new(2.0, p.tint);
@@ -547,7 +549,7 @@ fn card(app: &mut App, ui: &mut Ui, rect: Rect, item: &Item, show_status: bool) 
     let r = ui.interact(rect, id, Sense::click_and_drag());
     let name = a11y_name(app, item);
     widgets::label_a11y(&r, Role::Button, &name);
-    let dx = swipe(app, ui, rect, widgets::RADIUS, &r, m);
+    let dx = swipe(app, ui, rect, p.round(12), &r, m);
     let shown = rect.translate(vec2(dx, 0.0));
     let cover = (rect.width() * 0.32).clamp(84.0, 112.0);
     let pic = card_base(app, ui, rect, shown, &r, m, cover);
@@ -760,7 +762,7 @@ fn tile(app: &mut App, ui: &mut Ui, rect: Rect, item: &Item, style: Style) {
     let pt = ui.painter().clone();
     if super::is_open(app, m.media_ref()) || r.has_focus() {
         let s = Stroke::new(3.0, p.tint);
-        pt.rect_stroke(poster, CornerRadius::same(10), s, StrokeKind::Inside);
+        pt.rect_stroke(poster, p.round(10), s, StrokeKind::Inside);
     }
     if let Some(e) = &item.entry {
         let shape = app.s.poster_progress;
@@ -770,7 +772,7 @@ fn tile(app: &mut App, ui: &mut Ui, rect: Rect, item: &Item, style: Style) {
         if with_bar {
             let at = pos2(poster.left() + 8.0, bottom - 5.0);
             let b = Rect::from_min_size(at, vec2((poster.width() - 16.0).max(1.0), 5.0));
-            pt.rect_filled(b.expand(1.5), CornerRadius::same(4), Color32::from_black_alpha(150));
+            pt.rect_filled(b.expand(1.5), p.round(4), Color32::from_black_alpha(150));
             let track = Color32::from_white_alpha(90);
             widgets::bar(&pt, b, e.fraction().unwrap_or(0.0), color, track);
         }
@@ -819,6 +821,11 @@ fn tile(app: &mut App, ui: &mut Ui, rect: Rect, item: &Item, style: Style) {
 // Table
 
 const TABLE_ROW: f32 = 60.0;
+
+/// Never shorter than the cover it shows.
+fn table_row_height(p: &theme::Palette) -> f32 {
+    p.space(TABLE_ROW).max(52.0)
+}
 const TITLE_MIN: f32 = 230.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -981,7 +988,7 @@ fn table_header(app: &mut App, ui: &mut Ui, avail: f32, cols: &[(Col, f32)], sor
         );
         widgets::label_a11y(&r, Role::Button, &format!("{}: {}", t("Sort by"), c.label()));
         if r.has_focus() {
-            ui.painter().rect_stroke(cell, 4, Stroke::new(2.0, p.tint), StrokeKind::Inside);
+            ui.painter().rect_stroke(cell, p.rad(4), Stroke::new(2.0, p.tint), StrokeKind::Inside);
         }
         if r.on_hover_cursor(CursorIcon::PointingHand).clicked() {
             app.sort_by(s);
@@ -997,7 +1004,7 @@ fn table_row(app: &mut App, ui: &mut Ui, rect: Rect, item: &Item, cols: &[(Col, 
     let r = ui.interact(rect, id, Sense::click_and_drag());
     let name = a11y_name(app, item);
     widgets::label_a11y(&r, Role::Button, &name);
-    let round = CornerRadius::same(8);
+    let round = p.round(8);
     let dx = if item.entry.is_some() { swipe(app, ui, rect, round, &r, m) } else { 0.0 };
     let shown = rect.translate(vec2(dx, 0.0));
     let open = super::is_open(app, m.media_ref());
@@ -1051,7 +1058,7 @@ fn table_row(app: &mut App, ui: &mut Ui, rect: Rect, item: &Item, cols: &[(Col, 
                 if let Some(e) = &item.entry {
                     let s = format::status(e.status, m.kind);
                     let fill = status_fill(app, e.status);
-                    let cell = Rect::from_min_size(pos2(at, shown.top()), vec2(room, TABLE_ROW));
+                    let cell = Rect::from_min_size(pos2(at, shown.top()), vec2(room, table_row_height(&p)));
                     let icon = format::status_icon(e.status);
                     pill(&ui.painter_at(cell), pos2(at, cy - 10.0), icon, s, fill, WHITE);
                 }
@@ -1147,7 +1154,7 @@ pub fn shelf_tile(app: &mut App, ui: &mut Ui, m: &Rc<Media>, caption: &str) {
     let poster = Rect::from_min_size(rect.min, vec2(104.0, 148.0));
     app.tex.paint(ui, &p, &app.bg, m.cover.as_deref(), poster, 8);
     if r.has_focus() {
-        ui.painter().rect_stroke(poster, 8, Stroke::new(2.0, p.tint), StrokeKind::Inside);
+        ui.painter().rect_stroke(poster, p.rad(8), Stroke::new(2.0, p.tint), StrokeKind::Inside);
     }
     let entry = app.entry(m);
     if let Some(e) = &entry {
@@ -1169,7 +1176,7 @@ pub fn shelf_tile(app: &mut App, ui: &mut Ui, m: &Rc<Media>, caption: &str) {
 /// Cards, posters or table, as one control.
 pub fn layout_switch(ui: &mut Ui, p: &theme::Palette, value: &mut ListLayout) {
     let (bar, base) = ui.allocate_exact_size(vec2(34.0 * 3.0 + 4.0, 32.0), Sense::hover());
-    ui.painter().rect_filled(bar, CornerRadius::same(9), p.raised);
+    ui.painter().rect_filled(bar, p.round(9), p.raised);
     for (i, l) in ListLayout::ALL.into_iter().enumerate() {
         let (icon, label) = match l {
             ListLayout::Cards => (icons::CARDS, t("Cards")),
@@ -1182,10 +1189,10 @@ pub fn layout_switch(ui: &mut Ui, p: &theme::Palette, value: &mut ListLayout) {
         r.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, on, label));
         if on {
             let fill = if p.dark { theme::blend(p.raised, p.text, 0.2) } else { p.card };
-            ui.painter().rect_filled(rect, CornerRadius::same(7), fill);
+            ui.painter().rect_filled(rect, p.round(7), fill);
         }
         if r.has_focus() {
-            ui.painter().rect_stroke(rect, 7, Stroke::new(2.0, p.tint), StrokeKind::Inside);
+            ui.painter().rect_stroke(rect, p.rad(7), Stroke::new(2.0, p.tint), StrokeKind::Inside);
         }
         let color = if on { p.tint } else { p.dim };
         ui.painter().text(rect.center(), Align2::CENTER_CENTER, icon, theme::icon(17.0), color);

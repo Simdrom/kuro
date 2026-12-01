@@ -112,7 +112,7 @@ fn histogram(ui: &mut Ui, p: &Palette, scores: &[usize; 10]) {
         let w = (slot * 0.62).min(34.0);
         let col = egui::Rect::from_min_max(pos2(x - w / 2.0, bottom - h.max(2.0)), pos2(x + w / 2.0, bottom));
         let fill = if *n == most { p.tint } else { theme::blend(p.tint, p.card, 0.45) };
-        pt.rect_filled(col, egui::CornerRadius::same(4), fill);
+        pt.rect_filled(col, p.round(4), fill);
         if *n > 0 {
             let at = pos2(x, col.top() - 3.0);
             pt.text(at, Align2::CENTER_BOTTOM, number(*n as u64), theme::regular(11.5), p.dim);

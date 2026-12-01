@@ -126,6 +126,10 @@ pub trait System {
     fn open_url(&self, url: &str);
     fn copy(&self, text: &str);
     fn clipboard(&self) -> Option<String>;
+    /// The accent colour chosen in Windows, as RGB.
+    fn accent_color(&self) -> Option<[u8; 3]> {
+        None
+    }
 }
 
 /// Opens only web addresses, never files or other protocols.
@@ -383,6 +387,12 @@ mod windows {
 
         fn clipboard(&self) -> Option<String> {
             arboard::Clipboard::new().ok()?.get_text().ok()
+        }
+
+        fn accent_color(&self) -> Option<[u8; 3]> {
+            // Stored as 0xAABBGGRR.
+            let v = CURRENT_USER.open(r"Software\Microsoft\Windows\DWM").ok()?.get_u32("AccentColor").ok()?;
+            Some([v as u8, (v >> 8) as u8, (v >> 16) as u8])
         }
     }
 }

@@ -92,7 +92,7 @@ fn warning(app: &App, ui: &mut Ui) {
     let p = app.p;
     egui::Frame::new()
         .fill(theme::blend(p.card, p.orange, 0.14))
-        .corner_radius(widgets::RADIUS)
+        .corner_radius(p.round(12))
         .inner_margin(egui::Margin::symmetric(14, 10))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -362,7 +362,7 @@ pub fn picker(app: &mut App, ctx: &Context) {
     let frame = egui::Frame::new()
         .fill(p.bg)
         .stroke(egui::Stroke::new(1.0, p.line))
-        .corner_radius(16)
+        .corner_radius(p.round(16))
         .inner_margin(18);
     let modal = Modal::new(Id::unique("kioku-picker")).frame(frame).show(ctx, |ui| {
         ui.set_width(460.0_f32.min((ctx.content_rect().width() - 64.0).max(200.0)));
