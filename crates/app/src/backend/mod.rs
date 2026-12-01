@@ -421,10 +421,12 @@ impl Backend {
         );
     }
 
-    /// The newest published Kuro, asked of GitHub at most once a day.
+    /// The newest published Kuro. GitHub is always asked: the timer already
+    /// spaces the checks out, and the cached answer only stands in until it
+    /// replies (or when it can't be reached), so a new release is never hidden.
     pub fn latest_release(&self) {
         let updates = self.api.updates.clone();
-        self.cached("latest-release".into(), 86_400, async move { updates.latest().await }, |r, _| {
+        self.cached("latest-release".into(), 0, async move { updates.latest().await }, |r, _| {
             Event::Release(r)
         });
     }

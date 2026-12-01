@@ -933,10 +933,10 @@ fn data(app: &mut App, ui: &mut Ui) {
             widgets::dim(ui, &p, format::bytes(n));
         });
         separator(ui, &p);
-        let n = *app.cache_bytes.get_or_insert_with(|| app.bg.store().cache_bytes().unwrap_or(0));
+        let n = *app.cache_bytes.get_or_insert_with(|| app.bg.store().cache_bytes(false).unwrap_or(0));
         widgets::wide_row(ui, &p, icons::DATABASE, t("Titles and rankings"), |ui| {
             if widgets::button(ui, &p, "", t("Clear"), false).clicked() {
-                if let Err(e) = app.bg.store().clear_cache() {
+                if let Err(e) = app.bg.store().clear_cache(false) {
                     tracing::error!("cache could not be cleared: {e}");
                 }
                 app.cache_bytes = None;
@@ -947,7 +947,26 @@ fn data(app: &mut App, ui: &mut Ui) {
             }
             widgets::dim(ui, &p, format::bytes(n));
         });
+        separator(ui, &p);
+        let n = *app.app_cache_bytes.get_or_insert_with(|| app.bg.store().cache_bytes(true).unwrap_or(0));
+        widgets::wide_row(ui, &p, icons::GEAR, t("App data"), |ui| {
+            if widgets::button(ui, &p, "", t("Clear"), false).clicked() {
+                if let Err(e) = app.bg.store().clear_cache(true) {
+                    tracing::error!("app cache could not be cleared: {e}");
+                }
+                app.app_cache_bytes = None;
+                app.clear_app_cache();
+            }
+            widgets::dim(ui, &p, format::bytes(n));
+        });
     });
+    note(
+        ui,
+        &p,
+        t(
+            "App data is what Kuro keeps about itself, such as the newest version. It is asked for again right away.",
+        ),
+    );
 }
 
 fn about(app: &mut App, ui: &mut Ui) {
