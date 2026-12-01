@@ -22,7 +22,7 @@ fn frame(app: &App) -> egui::Frame {
     egui::Frame::new()
         .fill(app.p.bg)
         .stroke(egui::Stroke::new(1.0, app.p.line))
-        .corner_radius(16)
+        .corner_radius(app.p.round(16))
         .inner_margin(18)
 }
 
@@ -218,7 +218,7 @@ fn confirm(app: &mut App, ctx: &Context) {
             let b = egui::Button::new(
                 RichText::new(&c.action).font(theme::semibold(13.5)).color(theme::on(fill)),
             );
-            yes = ui.add(b.fill(fill).min_size(vec2(80.0, 32.0)).corner_radius(9)).clicked();
+            yes = ui.add(b.fill(fill).min_size(vec2(80.0, 32.0)).corner_radius(p.round(9))).clicked();
             no = widgets::button(ui, &p, "", t("Cancel"), false).clicked();
         });
     });
@@ -436,7 +436,7 @@ fn toast(app: &mut App, ctx: &Context) {
         .show(ctx, |ui| {
             egui::Frame::new()
                 .fill(fill)
-                .corner_radius(12)
+                .corner_radius(p.round(12))
                 .inner_margin(egui::Margin::symmetric(16, 10))
                 .show(ui, |ui| {
                     ui.set_max_width(460.0_f32.min(ctx.content_rect().width() - 70.0));

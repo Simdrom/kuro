@@ -133,6 +133,8 @@ pub struct App {
     /// Frames left in which a hidden start is enforced.
     start_hidden: u8,
     applied: Option<(Palette, bool, f32)>,
+    /// The Windows accent colour, read again now and then, and when it was read.
+    pub accent: (Option<egui::Color32>, f64),
     icon_applied: Option<kuro_core::settings::AppIcon>,
     tray_applied: bool,
     time: f64,
@@ -165,7 +167,7 @@ impl App {
         let saved_primary = s.primary;
         i18n::set(&s.language);
         theme::install_fonts(ctx);
-        let p = Palette::new(s.theme, true, s.tint);
+        let p = Palette::from_settings(&s, true, None);
         let list = || ListView {
             filter: Filter { status: Some(ListStatus::Current), ..Filter::default() },
             cache: None,
@@ -190,7 +192,7 @@ impl App {
                 text: String::new(),
                 format: None,
                 sort: BrowseSort::default(),
-                mine_only: false,
+                mine: Mine::Any,
             },
             ranking: RankingView {
                 kind: MediaKind::Anime,
@@ -264,6 +266,7 @@ impl App {
             focused: false,
             start_hidden: if hidden { 3 } else { 0 },
             applied: None,
+            accent: (None, f64::NEG_INFINITY),
             icon_applied: None,
             tray_applied: false,
             time: 0.0,

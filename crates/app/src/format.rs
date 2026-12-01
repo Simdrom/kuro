@@ -6,7 +6,7 @@ use kuro_api::{ApiError, Ranking};
 use kuro_core::list::SortKey;
 use kuro_core::overview::Section;
 use kuro_core::settings::{
-    AppIcon, Every, GestureAction, MusicSearch, PosterProgress, ScoreDisplay, Theme, Tint,
+    AppIcon, Corners, Density, Every, GestureAction, MusicSearch, PosterProgress, ScoreDisplay, Theme, Tint,
 };
 use kuro_core::{
     Format, FuzzyDate, ListStatus, Media, MediaKind, RelationKind, ReleaseStatus, Season, SeasonYear,
@@ -185,6 +185,21 @@ pub fn theme(v: Theme) -> &'static str {
     }
 }
 
+pub fn density(v: Density) -> &'static str {
+    match v {
+        Density::Compact => t("Compact"),
+        Density::Normal => t("Normal"),
+        Density::Comfortable => t("Spacious"),
+    }
+}
+
+pub fn corners(v: Corners) -> &'static str {
+    match v {
+        Corners::Rounded => t("Rounded"),
+        Corners::Square => t("Square"),
+    }
+}
+
 pub fn tint(v: Tint) -> &'static str {
     match v {
         Tint::Blue => t("Blue"),
@@ -195,6 +210,7 @@ pub fn tint(v: Tint) -> &'static str {
         Tint::Purple => t("Purple"),
         Tint::Pink => t("Pink"),
         Tint::Red => t("Red"),
+        Tint::System => t("Windows accent color"),
     }
 }
 
@@ -288,8 +304,24 @@ fn local(at: i64) -> Option<ZonedDateTime> {
     Some(Timestamp::from_second(at).ok()?.to_zoned_datetime(TimeZone::system()))
 }
 
+static CLOCK_12H: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Shows times as `9:00 PM` rather than `21:00`.
+pub fn set_clock_12h(on: bool) {
+    CLOCK_12H.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 fn clock(z: &ZonedDateTime) -> String {
-    format!("{:02}:{:02}", z.hour(), z.minute())
+    hour_minute(z.hour(), z.minute(), CLOCK_12H.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+/// `21:05`, or `9:05 PM` on a 12-hour clock.
+pub fn hour_minute(h: i8, m: i8, twelve: bool) -> String {
+    if !twelve {
+        return format!("{h:02}:{m:02}");
+    }
+    let time = format!("{}:{m:02}", (h + 11) % 12 + 1);
+    if h < 12 { tf("{} AM", &[&time]) } else { tf("{} PM", &[&time]) }
 }
 
 /// `17:26`, local time.
@@ -371,6 +403,15 @@ mod tests {
             ("0:00".into(), "1:15".into(), "1:02:05".into())
         );
         assert_eq!(duration(-3.0), "0:00");
+    }
+
+    #[test]
+    fn clocks_of_12_and_24_hours() {
+        assert_eq!(hour_minute(21, 5, false), "21:05");
+        assert_eq!(hour_minute(7, 0, false), "07:00");
+        assert_eq!(hour_minute(21, 5, true), "9:05 PM");
+        assert_eq!(hour_minute(0, 30, true), "12:30 AM");
+        assert_eq!(hour_minute(12, 0, true), "12:00 PM");
     }
 
     #[test]

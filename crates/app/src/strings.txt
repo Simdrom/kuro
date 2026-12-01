@@ -35,7 +35,6 @@ Average score|Nota media|Note moyenne|Durchschnitt|Voto medio|Gjennomsnitt|평�
 Back|Atrás|Retour|Zurück|Indietro|Tilbake|뒤로
 Back up my list|Copiar mi lista|Sauvegarder ma liste|Meine Liste sichern|Salva la mia lista|Sikkerhetskopier listen min|내 목록 백업
 Background|Contexto|Contexte|Hintergrund|Contesto|Bakgrunn|배경
-Backup|Copia de seguridad|Sauvegarde|Sicherung|Backup|Sikkerhetskopi|백업
 Backup saved|Copia guardada|Sauvegarde enregistrée|Sicherung gespeichert|Backup salvato|Sikkerhetskopi lagret|백업을 저장했습니다
 Badge|Etiqueta|Badge|Plakette|Etichetta|Merke|배지
 Best scored genre|Género con mejor nota|Genre le mieux noté|Bestbewertetes Genre|Genere con il voto più alto|Sjangeren med best karakter|가장 높게 평가한 장르
@@ -66,7 +65,9 @@ Clear|Borrar|Effacer|Leeren|Cancella|Tøm|지우기
 Clear filters|Quitar filtros|Effacer les filtres|Filter löschen|Cancella filtri|Fjern filtre|필터 지우기
 Client ID|ID de cliente|ID client|Client-ID|ID client|Klient-ID|클라이언트 ID
 Close|Cerrar|Fermer|Schließen|Chiudi|Lukk|닫기
+Color each title's page like its cover|Colorear la ficha de cada título como su portada|Colorer la fiche de chaque titre comme sa couverture|Titelseiten in der Farbe ihres Covers|Colora la scheda di ogni titolo come la sua copertina|Fargelegg hver tittelside som omslaget|작품 페이지를 표지 색으로 꾸미기
 Community|Comunidad|Communauté|Community|Community|Fellesskap|커뮤니티
+Compact|Compacta|Compacte|Kompakt|Compatta|Kompakt|좁게
 Compared with you|Comparado contigo|Comparé à toi|Im Vergleich mit dir|Rispetto a te|Sammenlignet med deg|나와 비교
 Compilation|Recopilación|Compilation|Zusammenschnitt|Compilation|Samling|총집편
 Complete series overview|Vista completa de la serie|Vue complète de la série|Komplette Serienübersicht|Panoramica completa della serie|Full serieoversikt|시리즈 전체 보기
@@ -83,21 +84,21 @@ Copy a bookmarklet that opens the current page here|Copiar un marcador que abre 
 Copy a link that adds one|Copiar un enlace que suma uno|Copier un lien qui ajoute un|Link kopieren, der eins hinzufügt|Copia un link che aggiunge uno|Kopier en lenke som legger til én|하나 추가하는 링크 복사
 Copy link|Copiar enlace|Copier le lien|Link kopieren|Copia link|Kopier lenke|링크 복사
 Copy {} link|Copiar enlace de {}|Copier le lien {}|{}-Link kopieren|Copia link {}|Kopier {}-lenke|{} 링크 복사
+Corners|Esquinas|Coins|Ecken|Angoli|Hjørner|모서리
 Create|Crear|Créer|Erstellen|Crea|Opprett|만들기
 Create a client on AniList with this redirect URL, then paste its ID here. It is free.|Crea un cliente en AniList con esta URL de redirección y pega aquí su ID. Es gratis.|Crée un client sur AniList avec cette URL de redirection, puis colle son ID ici. C’est gratuit.|Erstelle auf AniList einen Client mit dieser Weiterleitungs-URL und füge die ID hier ein. Das ist kostenlos.|Crea un client su AniList con questo URL di reindirizzamento e incolla qui il suo ID. È gratuito.|Opprett en klient på AniList med denne omdirigerings-URL-en, og lim inn ID-en her. Det er gratis.|AniList에서 이 리디렉션 URL로 클라이언트를 만든 뒤 ID를 여기에 붙여 넣으세요. 무료입니다.
 Create a client on MyAnimeList (app type “other”) with this redirect URL, then paste its ID here. It is free.|Crea un cliente en MyAnimeList (tipo de app «other») con esta URL de redirección y pega aquí su ID. Es gratis.|Crée un client sur MyAnimeList (type « other ») avec cette URL de redirection, puis colle son ID ici. C’est gratuit.|Erstelle auf MyAnimeList einen Client (App-Typ „other“) mit dieser Weiterleitungs-URL und füge die ID hier ein. Das ist kostenlos.|Crea un client su MyAnimeList (tipo “other”) con questo URL di reindirizzamento e incolla qui il suo ID. È gratuito.|Opprett en klient på MyAnimeList (apptype «other») med denne omdirigerings-URL-en, og lim inn ID-en her. Det er gratis.|MyAnimeList에서 이 리디렉션 URL로 클라이언트(앱 유형 “other”)를 만든 뒤 ID를 여기에 붙여 넣으세요. 무료입니다.
 Credits|Créditos|Crédits|Danksagung|Riconoscimenti|Bidrag|크레딧
 Custom lists|Listas personalizadas|Listes personnalisées|Eigene Listen|Liste personalizzate|Egne lister|사용자 목록
 Dark|Oscuro|Sombre|Dunkel|Scuro|Mørk|다크
-Data & caches|Datos y cachés|Données et caches|Daten & Zwischenspeicher|Dati e cache|Data og hurtiglager|데이터 및 캐시
 Data source|Fuente de datos|Source de données|Datenquelle|Origine dei dati|Datakilde|데이터 출처
 Date started|Fecha de inicio|Date de début|Startdatum|Data di inizio|Startdato|시작한 날짜
 Del|Supr|Suppr|Entf|Canc|Del|Del
 Delay after airing|Retraso tras la emisión|Délai après la diffusion|Verzögerung nach Ausstrahlung|Ritardo dopo la trasmissione|Forsinkelse etter sending|방영 후 지연
 Delayed|Retrasado|Reporté|Verschoben|Rinviato|Utsatt|연기됨
+Density|Densidad|Densité|Dichte|Densità|Tetthet|간격
 Descending|Descendente|Décroissant|Absteigend|Decrescente|Synkende|내림차순
 Desktop widget|Widget de escritorio|Widget de bureau|Desktop-Widget|Widget desktop|Skrivebordswidget|데스크톱 위젯
-Display|Visualización|Affichage|Anzeige|Visualizzazione|Visning|표시
 Double-click|Doble clic|Double-clic|Doppelklick|Doppio clic|Dobbeltklikk|더블 클릭
 Download|Descargar|Télécharger|Herunterladen|Scarica|Last ned|다운로드
 Each copy is named by its date. Older copies beyond the limit are deleted.|Cada copia lleva su fecha en el nombre. Las más antiguas por encima del límite se borran.|Chaque copie porte sa date dans son nom. Les plus anciennes au-delà de la limite sont supprimées.|Jede Kopie trägt ihr Datum im Namen. Ältere Kopien über dem Limit werden gelöscht.|Ogni copia ha la sua data nel nome. Le più vecchie oltre il limite vengono eliminate.|Hver kopi har datoen i navnet. Eldre kopier over grensen slettes.|각 사본의 이름에는 날짜가 들어갑니다. 한도를 넘는 오래된 사본은 삭제됩니다.
@@ -111,16 +112,20 @@ Every day|Cada día|Chaque jour|Jeden Tag|Ogni giorno|Hver dag|매일
 Every hour|Cada hora|Toutes les heures|Jede Stunde|Ogni ora|Hver time|매시간
 Every week|Cada semana|Chaque semaine|Jede Woche|Ogni settimana|Hver uke|매주
 Every {} hours|Cada {} horas|Toutes les {} heures|Alle {} Stunden|Ogni {} ore|Hver {}. time|{}시간마다
+Export & import|Exportar e importar|Exporter et importer|Exportieren & Importieren|Esporta e importa|Eksporter og importer|내보내기 및 가져오기
 Finished rather than dropped|Terminados en vez de abandonados|Terminés plutôt qu’abandonnés|Beendet statt abgebrochen|Finiti invece che abbandonati|Fullført i stedet for droppet|중단하지 않고 끝낸 비율
 Folder|Carpeta|Dossier|Ordner|Cartella|Mappe|폴더
 Google Calendar|Google Calendar|Google Agenda|Google Kalender|Google Calendar|Google Kalender|Google 캘린더
 Google Calendar could not be updated: {}|No se ha podido actualizar Google Calendar: {}|Google Agenda n’a pas pu être mis à jour : {}|Google Kalender konnte nicht aktualisiert werden: {}|Impossibile aggiornare Google Calendar: {}|Google Kalender kunne ikke oppdateres: {}|Google 캘린더를 업데이트하지 못했습니다: {}
 Google did not give Kuro access to the calendar. Sign out, sign in again and tick the calendar box.|Google no ha dado a Kuro acceso al calendario. Cierra sesión, vuelve a iniciarla y marca la casilla del calendario.|Google n’a pas donné à Kuro l’accès à l’agenda. Déconnecte-toi, reconnecte-toi et coche la case de l’agenda.|Google hat Kuro keinen Zugriff auf den Kalender gegeben. Melde dich ab, wieder an und setze das Häkchen beim Kalender.|Google non ha dato a Kuro l’accesso al calendario. Esci, accedi di nuovo e spunta la casella del calendario.|Google ga ikke Kuro tilgang til kalenderen. Logg av, logg på igjen og kryss av for kalenderen.|Google에서 Kuro에 캘린더 접근 권한을 주지 않았습니다. 로그아웃한 뒤 다시 로그인하고 캘린더 항목을 선택하세요.
+Higher contrast|Más contraste|Contraste renforcé|Höherer Kontrast|Contrasto più alto|Høyere kontrast|대비 높이기
 In a menu, the key shown beside an entry runs it|En un menú, la tecla que aparece junto a una opción la ejecuta|Dans un menu, la touche affichée à côté d’une entrée l’exécute|In einem Menü führt die Taste neben einem Eintrag ihn aus|In un menu, il tasto accanto a una voce la esegue|I en meny kjører tasten ved siden av et valg det|메뉴에서 항목 옆에 표시된 키를 누르면 실행됩니다
+Integrations|Integraciones|Intégrations|Integrationen|Integrazioni|Integrasjoner|연동
 Kuro asks GitHub about once a day whether a newer version is out. Nothing about you or your list is sent.|Kuro pregunta a GitHub una vez al día si hay una versión nueva. No se envía nada sobre ti ni sobre tu lista.|Kuro demande à GitHub environ une fois par jour si une nouvelle version est sortie. Rien sur toi ni sur ta liste n’est envoyé.|Kuro fragt GitHub etwa einmal am Tag, ob eine neue Version erschienen ist. Nichts über dich oder deine Liste wird gesendet.|Kuro chiede a GitHub circa una volta al giorno se è uscita una nuova versione. Non viene inviato nulla su di te o sulla tua lista.|Kuro spør GitHub omtrent én gang om dagen om en ny versjon er ute. Ingenting om deg eller listen din sendes.|Kuro는 하루에 한 번 정도 GitHub에 새 버전이 나왔는지 확인합니다. 나나 내 목록에 관한 정보는 보내지 않습니다.
 Kuro {} is available|Kuro {} está disponible|Kuro {} est disponible|Kuro {} ist verfügbar|Kuro {} è disponibile|Kuro {} er tilgjengelig|Kuro {}을(를) 사용할 수 있습니다
 Last backup: {}|Última copia: {}|Dernière sauvegarde : {}|Letzte Sicherung: {}|Ultimo backup: {}|Siste sikkerhetskopi: {}|마지막 백업: {}
 Links that change your list are off. Turn them on in Settings › Widget & automation.|Los enlaces que cambian tu lista están desactivados. Actívalos en Ajustes › Widget y automatización.|Les liens qui modifient ta liste sont désactivés. Active-les dans Réglages › Widget et automatisation.|Links, die deine Liste ändern, sind aus. Schalte sie unter Einstellungen › Widget & Automatisierung ein.|I link che modificano la tua lista sono disattivati. Attivali in Impostazioni › Widget e automazione.|Lenker som endrer listen din er av. Slå dem på i Innstillinger › Widget og automatisering.|목록을 바꾸는 링크가 꺼져 있습니다. 설정 › 위젯 및 자동화에서 켜세요.
+Lists & titles|Listas y títulos|Listes et titres|Listen & Titel|Liste e titoli|Lister og titler|목록 및 작품
 Loved by {}, not in your list|Le encantó a {}, no está en tu lista|Adoré par {}, absent de ta liste|{} liebt es, nicht in deiner Liste|Amato da {}, non nella tua lista|Elsket av {}, ikke i listen din|{} 님이 좋아했지만 내 목록에 없는 작품
 Median score|Nota mediana|Note médiane|Median-Wertung|Voto mediano|Mediankarakter|중앙값 점수
 More statistics|Más estadísticas|Plus de statistiques|Mehr Statistik|Altre statistiche|Mer statistikk|통계 더 보기
@@ -132,6 +137,7 @@ Next episodes|Próximos episodios|Prochains épisodes|Nächste Folgen|Prossimi e
 No analytics and no ads. The app talks only to AniList, MyAnimeList, Apple Music search, AnimeThemes, Jikan and GitHub (for new versions), and to Google Calendar and Crunchyroll once you connect them. Sign-in tokens are kept in the Windows Credential Manager.|Sin analíticas ni anuncios. La app solo habla con AniList, MyAnimeList, la búsqueda de Apple Music, AnimeThemes, Jikan y GitHub (para las versiones nuevas), y con Google Calendar y Crunchyroll cuando los conectas. Los tokens de sesión se guardan en el Administrador de credenciales de Windows.|Ni statistiques ni publicités. L’app ne parle qu’à AniList, MyAnimeList, la recherche Apple Music, AnimeThemes, Jikan et GitHub (pour les nouvelles versions), et à Google Agenda et Crunchyroll une fois que tu les connectes. Les jetons de connexion sont gardés dans le Gestionnaire d’identification de Windows.|Keine Analysen und keine Werbung. Die App spricht nur mit AniList, MyAnimeList, der Apple-Music-Suche, AnimeThemes, Jikan und GitHub (für neue Versionen) sowie mit Google Kalender und Crunchyroll, sobald du sie verbindest. Anmelde-Tokens liegen in der Windows-Anmeldeinformationsverwaltung.|Niente analisi e niente pubblicità. L’app comunica solo con AniList, MyAnimeList, la ricerca di Apple Music, AnimeThemes, Jikan e GitHub (per le nuove versioni), e con Google Calendar e Crunchyroll quando li colleghi. I token di accesso sono conservati in Gestione credenziali di Windows.|Ingen analyse og ingen reklame. Appen snakker bare med AniList, MyAnimeList, Apple Music-søk, AnimeThemes, Jikan og GitHub (for nye versjoner), og med Google Kalender og Crunchyroll når du kobler dem til. Påloggingstokener lagres i Windows Legitimasjonsbehandling.|분석과 광고가 없습니다. 앱은 AniList, MyAnimeList, Apple Music 검색, AnimeThemes, Jikan, GitHub(새 버전 확인)와만 통신하며, Google 캘린더와 Crunchyroll은 연결한 경우에만 통신합니다. 로그인 토큰은 Windows 자격 증명 관리자에 보관됩니다.
 No folder chosen|Ninguna carpeta elegida|Aucun dossier choisi|Kein Ordner gewählt|Nessuna cartella scelta|Ingen mappe valgt|선택한 폴더 없음
 No progress for {} days|Sin avances desde hace {} días|Aucun progrès depuis {} jours|Seit {} Tagen kein Fortschritt|Nessun progresso da {} giorni|Ingen fremdrift på {} dager|{}일 동안 진행 없음
+Normal|Normal|Normale|Normal|Normale|Normal|보통
 Not available in this build|No disponible en esta versión|Indisponible dans cette version|In dieser Version nicht verfügbar|Non disponibile in questa versione|Ikke tilgjengelig i denne versjonen|이 버전에서는 사용할 수 없습니다
 Nothing to count yet|Aún no hay nada que contar|Rien à compter pour l’instant|Noch nichts zu zählen|Ancora niente da contare|Ingenting å telle ennå|아직 집계할 작품이 없습니다
 On a break: episode {} airs {}|En pausa: el episodio {} se emite el {}|En pause : l’épisode {} sort le {}|Pause: Folge {} läuft am {}|In pausa: l’episodio {} va in onda il {}|Pause: episode {} sendes {}|휴방 중: {}화는 {}에 방영됩니다
@@ -199,11 +205,14 @@ Light|Claro|Clair|Hell|Chiaro|Lys|라이트
 Light novel|Novela ligera|Light novel|Light Novel|Light novel|Light novel|라이트 노벨
 Link copied|Enlace copiado|Lien copié|Link kopiert|Link copiato|Lenke kopiert|링크를 복사했습니다
 Links|Enlaces|Liens|Links|Link|Lenker|링크
+Rounded|Redondeadas|Arrondis|Abgerundet|Arrotondati|Avrundede|둥글게
 Schedule changes|Cambios en la emisión|Changements de diffusion|Geänderte Ausstrahlung|Cambi di programmazione|Endringer i sendeplanen|방영 일정 변경
 Score a few of the same titles to see how alike your tastes are.|Puntúa algunos de los mismos títulos para ver cuánto se parecen vuestros gustos.|Note quelques titres en commun pour voir à quel point vos goûts se ressemblent.|Bewerte ein paar gleiche Titel, um zu sehen, wie ähnlich euer Geschmack ist.|Dai un voto ad alcuni degli stessi titoli per vedere quanto si somigliano i vostri gusti.|Gi karakter til noen av de samme titlene for å se hvor like smakene deres er.|같은 작품 몇 개에 점수를 매기면 취향이 얼마나 비슷한지 볼 수 있습니다.
 Scored by both|Puntuados por ambos|Notés par vous deux|Von beiden bewertet|Votati da entrambi|Karaktersatt av begge|둘 다 점수를 매긴 작품
 Settings › About has the download.|La descarga está en Ajustes › Acerca de.|Le téléchargement se trouve dans Réglages › À propos.|Der Download ist unter Einstellungen › Über.|Il download è in Impostazioni › Informazioni.|Nedlastingen finner du i Innstillinger › Om.|다운로드는 설정 › 정보에 있습니다.
 Skip this version|Omitir esta versión|Ignorer cette version|Diese Version überspringen|Salta questa versione|Hopp over denne versjonen|이 버전 건너뛰기
+Spacious|Amplia|Aérée|Großzügig|Ampia|Luftig|넓게
+Square|Rectas|Droits|Eckig|Squadrati|Rette|각지게
 Statistics|Estadísticas|Statistiques|Statistik|Statistiche|Statistikk|통계
 Step, binge and refresh links work without bringing the window forward, so a shortcut, a hotkey tool or a Stream Deck can use them. Step links need the switch above; a title's menu copies one.|Los enlaces step, binge y refresh funcionan sin traer la ventana al frente, así que puedes usarlos desde un acceso directo, una herramienta de atajos o un Stream Deck. Los enlaces step necesitan el interruptor de arriba; el menú de un título copia uno.|Les liens step, binge et refresh marchent sans mettre la fenêtre au premier plan : un raccourci, un outil de touches ou un Stream Deck peut s’en servir. Les liens step demandent l’interrupteur ci-dessus ; le menu d’un titre en copie un.|Step-, Binge- und Refresh-Links funktionieren, ohne das Fenster nach vorne zu holen, also kann eine Verknüpfung, ein Hotkey-Tool oder ein Stream Deck sie nutzen. Step-Links brauchen den Schalter oben; das Menü eines Titels kopiert einen.|I link step, binge e refresh funzionano senza portare la finestra in primo piano, quindi può usarli un collegamento, uno strumento di scorciatoie o uno Stream Deck. I link step richiedono l’interruttore qui sopra; il menu di un titolo ne copia uno.|Step-, binge- og refresh-lenker virker uten å hente vinduet frem, så en snarvei, et hurtigtastverktøy eller en Stream Deck kan bruke dem. Step-lenker trenger bryteren over; menyen til en tittel kopierer en.|step, binge, refresh 링크는 창을 앞으로 가져오지 않고 작동하므로 바로 가기, 단축키 도구, Stream Deck에서 쓸 수 있습니다. step 링크는 위의 스위치가 필요하며, 작품 메뉴에서 복사할 수 있습니다.
 Stop|Detener|Arrêter|Beenden|Interrompi|Stopp|중지
@@ -385,6 +394,7 @@ Summer|Verano|Été|Sommer|Estate|Sommer|여름
 Ink|Tinta|Encre|Tinte|Inchiostro|Blekk|먹
 Switch tabs|Cambiar de pestaña|Changer d’onglet|Tab wechseln|Cambia scheda|Bytt fane|탭 전환
 Sync|Sincronización|Synchronisation|Synchronisierung|Sincronizzazione|Synkronisering|동기화
+Sync & backup|Sincronización y copias|Synchronisation et sauvegarde|Synchronisierung & Sicherung|Sincronizzazione e backup|Synkronisering og sikkerhetskopi|동기화 및 백업
 Sync now|Sincronizar ahora|Synchroniser|Jetzt synchronisieren|Sincronizza ora|Synkroniser nå|지금 동기화
 Synonyms|Sinónimos|Synonymes|Synonyme|Sinonimi|Synonymer|동의어
 Synopsis|Sinopsis|Synopsis|Handlung|Trama|Sammendrag|줄거리
@@ -405,12 +415,14 @@ They score|Puntúa|Ses notes|Bewertet|Vota|Gir karakter|점수 경향
 This backup could not be read: {}|No se pudo leer esta copia: {}|Cette sauvegarde est illisible : {}|Diese Sicherung konnte nicht gelesen werden: {}|Impossibile leggere questo backup: {}|Sikkerhetskopien kunne ikke leses: {}|이 백업을 읽을 수 없습니다: {}
 This title is not in your list.|Este título no está en tu lista.|Ce titre n’est pas dans ta liste.|Dieser Titel ist nicht in deiner Liste.|Questo titolo non è nella tua lista.|Denne tittelen er ikke i listen din.|이 작품은 목록에 없습니다.
 Time|Hora|Heure|Zeit|Ora|Tid|시간
+Time format|Formato de hora|Format de l’heure|Zeitformat|Formato dell’ora|Tidsformat|시간 형식
 Time watched|Tiempo visto|Temps de visionnage|Gesehene Zeit|Tempo di visione|Tid sett|시청 시간
 Times reread|Veces releído|Nombre de relectures|Erneut gelesen|Volte riletto|Ganger lest på nytt|다시 읽은 횟수
 Times rewatched|Veces vuelto a ver|Nombre de revisionnages|Erneut gesehen|Volte rivisto|Ganger sett på nytt|다시 본 횟수
 Tint|Color de acento|Couleur d’accent|Akzentfarbe|Colore d’accento|Aksentfarge|강조 색상
 Title|Título|Titre|Titel|Titolo|Tittel|제목
 Title language|Idioma de los títulos|Langue des titres|Sprache der Titel|Lingua dei titoli|Språk på titler|제목 언어
+Title pages|Fichas de títulos|Fiches des titres|Titelseiten|Schede dei titoli|Tittelsider|작품 페이지
 Title, or an AniList or MyAnimeList link|Título, o un enlace de AniList o MyAnimeList|Titre, ou lien AniList ou MyAnimeList|Titel oder AniList-/MyAnimeList-Link|Titolo, o link AniList o MyAnimeList|Tittel, eller lenke til AniList eller MyAnimeList|제목 또는 AniList, MyAnimeList 링크
 Titles|Títulos|Titres|Titel|Titoli|Titler|작품
 Titles I stopped watching or reading|Títulos que dejé de ver o leer|Titres que j’ai arrêté de regarder ou lire|Titel, die ich nicht weiterschaue oder -lese|Titoli che ho smesso di guardare o leggere|Titler jeg sluttet å se eller lese|보거나 읽다가 멈춘 작품
@@ -436,8 +448,8 @@ Waiting for the browser…|Esperando al navegador…|En attente du navigateur…
 Watching|Viendo|En cours|Schaue ich|In visione|Ser på|보는 중
 Watching and reading|Viendo y leyendo|En cours de visionnage et de lecture|Am Schauen und Lesen|In visione e in lettura|Ser og leser|보는 중 및 읽는 중
 Website|Sitio web|Site web|Website|Sito web|Nettsted|웹사이트
-Widget & automation|Widget y automatización|Widget et automatisation|Widget & Automatisierung|Widget e automazione|Widget og automatisering|위젯 및 자동화
 Windows|Windows|Windows|Windows|Windows|Windows|Windows
+Windows accent color|Color de énfasis de Windows|Couleur d’accentuation de Windows|Windows-Akzentfarbe|Colore principale di Windows|Uthevingsfarge i Windows|Windows 강조 색
 Winter|Invierno|Hiver|Winter|Inverno|Vinter|겨울
 With Google, Kuro makes calendars of its own in your account and keeps the one you choose up to date. It cannot see or change your other calendars.|Con Google, Kuro crea calendarios propios en tu cuenta y mantiene al día el que elijas. No puede ver ni cambiar tus otros calendarios.|Avec Google, Kuro crée ses propres agendas dans ton compte et tient à jour celui que tu choisis. Il ne peut ni voir ni modifier tes autres agendas.|Mit Google legt Kuro eigene Kalender in deinem Konto an und hält den gewählten aktuell. Deine anderen Kalender kann Kuro weder sehen noch ändern.|Con Google, Kuro crea calendari tutti suoi nel tuo account e tiene aggiornato quello che scegli. Non può vedere né modificare gli altri tuoi calendari.|Med Google lager Kuro egne kalendere i kontoen din og holder den du velger oppdatert. Den kan ikke se eller endre de andre kalenderne dine.|Google을 사용하면 Kuro가 계정에 전용 캘린더를 만들고 선택한 캘린더를 최신 상태로 유지합니다. 다른 캘린더는 보거나 바꿀 수 없습니다.
 Write dates as YYYY-MM-DD.|Escribe las fechas como AAAA-MM-DD.|Écris les dates au format AAAA-MM-JJ.|Schreibe Daten als JJJJ-MM-TT.|Scrivi le date come AAAA-MM-GG.|Skriv datoer som ÅÅÅÅ-MM-DD.|날짜를 YYYY-MM-DD 형식으로 입력하세요.
@@ -458,6 +470,7 @@ kioku.downloads|Look for Netflix and Prime Video history in Downloads|Buscar el 
 kioku.auto.ready|{} changes from Crunchyroll are ready to review|{} cambios de Crunchyroll listos para revisar|{} changements de Crunchyroll à vérifier|{} Änderungen von Crunchyroll warten auf deine Prüfung|{} modifiche da Crunchyroll pronte da controllare|{} endringer fra Crunchyroll er klare til gjennomgang|검토할 Crunchyroll 변경 사항 {}개
 kioku.auto.note|Kioku reads the history on its own and tells you when there are changes to review. Nothing is written to your list until you confirm them. Connect Crunchyroll in Kioku first.|Kioku lee el historial por su cuenta y te avisa cuando hay cambios que revisar. No se escribe nada en tu lista hasta que los confirmas. Conecta antes Crunchyroll en Kioku.|Kioku lit l’historique tout seul et te prévient quand il y a des changements à vérifier. Rien n’est écrit dans ta liste avant que tu les confirmes. Connecte d’abord Crunchyroll dans Kioku.|Kioku liest den Verlauf selbstständig und sagt dir, wenn es Änderungen zu prüfen gibt. Nichts wird in deine Liste geschrieben, bevor du sie bestätigst. Verbinde zuerst Crunchyroll in Kioku.|Kioku legge la cronologia da solo e ti avvisa quando ci sono modifiche da controllare. Nulla viene scritto nella tua lista finché non le confermi. Collega prima Crunchyroll in Kioku.|Kioku leser historikken selv og sier fra når det er endringer å se gjennom. Ingenting skrives til listen før du bekrefter dem. Koble til Crunchyroll i Kioku først.|Kioku가 직접 기록을 읽고 검토할 변경 사항이 있으면 알려 줍니다. 확인하기 전에는 목록에 아무것도 기록되지 않습니다. 먼저 Kioku에서 Crunchyroll을 연결하세요.
 kioku.auto|Read the Crunchyroll history|Leer el historial de Crunchyroll|Lire l’historique Crunchyroll|Crunchyroll-Verlauf lesen|Leggi la cronologia di Crunchyroll|Les Crunchyroll-historikken|Crunchyroll 기록 읽기
+{} AM|{} a. m.|{} AM|{} AM|{} AM|{} AM|오전 {}
 {} changes waiting to sync|{} cambios pendientes de sincronizar|{} changements à synchroniser|{} Änderungen warten auf Synchronisierung|{} modifiche da sincronizzare|{} endringer venter på synkronisering|변경 사항 {}개 동기화 대기 중
 {} connected|{} conectado|{} connecté|{} verbunden|{} connesso|{} tilkoblet|{} 연결됨
 {} d {} h|{} d {} h|{} j {} h|{} T {} Std|{} g {} h|{} d {} t|{}일 {}시간
@@ -470,6 +483,7 @@ kioku.auto|Read the Crunchyroll history|Leer el historial de Crunchyroll|Lire l�
 {} members|{} miembros|{} membres|{} Mitglieder|{} membri|{} medlemmer|회원 {}명
 {} min|{} min|{} min|{} Min|{} min|{} min|{}분
 {} min per episode|{} min por episodio|{} min par épisode|{} Min pro Folge|{} min a episodio|{} min per episode|에피소드당 {}분
+{} PM|{} p. m.|{} PM|{} PM|{} PM|{} PM|오후 {}
 {} ratings|{} votos|{} votes|{} Wertungen|{} voti|{} vurderinger|평가 {}개
 {} statistics|Estadísticas de {}|Statistiques {}|{}-Statistik|Statistiche {}|{}-statistikk|{} 통계
 {} titles|{} títulos|{} titres|{} Titel|{} titoli|{} titler|작품 {}개

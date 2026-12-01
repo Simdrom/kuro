@@ -19,8 +19,8 @@ pub mod settings;
 pub mod stats;
 
 use eframe::egui::{
-    self, Align, Align2, CentralPanel, CornerRadius, CursorIcon, Frame, Layout, Margin, Panel, RichText,
-    Role, Sense, Ui, WidgetInfo, pos2, vec2,
+    self, Align, Align2, CentralPanel, CursorIcon, Frame, Layout, Margin, Panel, RichText, Role, Sense, Ui,
+    WidgetInfo, pos2, vec2,
 };
 use kuro_core::{MediaKind, SeasonYear};
 
@@ -192,7 +192,7 @@ fn nav_item(ui: &mut Ui, p: &Palette, icon: &str, label: &str, on: bool, text: b
     r.widget_info(|| WidgetInfo::selected(Role::Tab, true, on, label));
     if on || r.hovered() || r.has_focus() {
         let fill = theme::blend(p.sidebar, p.text, if on { 0.12 } else { 0.06 });
-        ui.painter().rect_filled(rect, CornerRadius::same(9), fill);
+        ui.painter().rect_filled(rect, p.round(9), fill);
     }
     let font = if on { theme::icon_fill(19.0) } else { theme::icon(19.0) };
     let x = if text { rect.left() + 20.0 } else { rect.center().x };
@@ -348,7 +348,7 @@ fn top_bar(app: &mut App, ui: &mut Ui) {
                 let total: f32 = widths.iter().sum::<f32>() + 8.0;
                 ui.add_space(((ui.available_width() - total) / 2.0 - 20.0).max(0.0));
                 let (bar, _) = ui.allocate_exact_size(vec2(total, 36.0), Sense::hover());
-                ui.painter().rect_filled(bar, CornerRadius::same(18), p.card);
+                ui.painter().rect_filled(bar, p.round(18), p.card);
                 let mut x = bar.left() + 4.0;
                 for (tab, w) in list.into_iter().zip(widths) {
                     let rect = egui::Rect::from_min_size(pos2(x, bar.top() + 4.0), vec2(w, 28.0));
@@ -357,7 +357,7 @@ fn top_bar(app: &mut App, ui: &mut Ui) {
                     r.widget_info(|| WidgetInfo::selected(Role::Tab, true, on, tab_label(tab)));
                     if on || r.hovered() || r.has_focus() {
                         let fill = theme::blend(p.card, p.text, if on { 0.16 } else { 0.06 });
-                        ui.painter().rect_filled(rect, CornerRadius::same(14), fill);
+                        ui.painter().rect_filled(rect, p.round(14), fill);
                     }
                     ui.painter().text(
                         rect.center(),
@@ -399,7 +399,7 @@ fn bottom_bar(app: &mut App, ui: &mut Ui) {
                     ui.painter().galley(c + vec2(-g.size().x / 2.0, 6.0), g, color);
                     if r.has_focus() {
                         let s = egui::Stroke::new(2.0, p.tint);
-                        ui.painter().rect_stroke(rect.shrink(1.0), 8, s, egui::StrokeKind::Inside);
+                        ui.painter().rect_stroke(rect.shrink(1.0), p.rad(8), s, egui::StrokeKind::Inside);
                     }
                     if r.on_hover_cursor(CursorIcon::PointingHand).clicked() {
                         app.act(Act::Go(tab));

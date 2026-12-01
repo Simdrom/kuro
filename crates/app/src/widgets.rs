@@ -10,8 +10,6 @@ use eframe::egui::{
 use crate::icons;
 use crate::theme::{self, Palette, blend};
 
-pub const RADIUS: CornerRadius = CornerRadius::same(12);
-
 pub fn label_a11y(r: &Response, kind: Role, text: &str) {
     r.widget_info(|| WidgetInfo::labeled(kind, true, text));
 }
@@ -20,7 +18,7 @@ pub fn focus_ring(ui: &Ui, p: &Palette, r: &Response, radius: u8) {
     if r.has_focus() {
         ui.painter().rect_stroke(
             r.rect.expand(2.0),
-            CornerRadius::same(radius.saturating_add(2)),
+            CornerRadius::same(p.rad(radius.saturating_add(2))),
             Stroke::new(2.0, p.tint),
             StrokeKind::Outside,
         );
@@ -32,7 +30,7 @@ pub fn title(ui: &mut Ui, p: &Palette, text: &str) {
 }
 
 pub fn section(ui: &mut Ui, p: &Palette, text: &str) {
-    ui.add_space(12.0);
+    ui.add_space(p.space(12.0));
     ui.horizontal(|ui| {
         ui.add_space(12.0);
         ui.label(egui::RichText::new(text).font(theme::semibold(13.0)).color(p.dim));
@@ -54,8 +52,8 @@ pub fn note(ui: &mut Ui, p: &Palette, text: &str) {
 pub fn card<R>(ui: &mut Ui, p: &Palette, add: impl FnOnce(&mut Ui) -> R) -> R {
     Frame::new()
         .fill(p.card)
-        .corner_radius(RADIUS)
-        .inner_margin(Margin::symmetric(14, 10))
+        .corner_radius(p.round(12))
+        .inner_margin(Margin::symmetric(14, p.space(10.0) as i8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             add(ui)
@@ -71,7 +69,7 @@ pub fn separator(ui: &mut Ui, p: &Palette) {
 /// `icon label ......... right`
 pub fn row<R>(ui: &mut Ui, p: &Palette, icon: &str, label: &str, right: impl FnOnce(&mut Ui) -> R) -> R {
     ui.horizontal(|ui| {
-        ui.set_min_height(32.0);
+        ui.set_min_height(p.space(32.0));
         if !icon.is_empty() {
             ui.add_sized(
                 [22.0, 22.0],
@@ -101,7 +99,7 @@ pub fn fact(ui: &mut Ui, p: &Palette, label: &str, value: &str) {
         return;
     }
     ui.horizontal(|ui| {
-        ui.set_min_height(28.0);
+        ui.set_min_height(p.space(28.0));
         ui.label(label);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| text(ui, Align::RIGHT));
     });
@@ -117,11 +115,11 @@ pub fn nav_row(
     value: &str,
     selected: bool,
 ) -> Response {
-    let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::click());
+    let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width(), p.space(38.0)), Sense::click());
     label_a11y(&r, Role::Button, label);
     let wide = rect.expand2(vec2(8.0, 0.0));
     if selected || r.hovered() {
-        ui.painter().rect_filled(wide, CornerRadius::same(8), if selected { p.raised } else { p.hover });
+        ui.painter().rect_filled(wide, p.round(8), if selected { p.raised } else { p.hover });
     }
     let c = rect.center().y;
     let pt = ui.painter();
@@ -147,10 +145,10 @@ pub fn toggle(ui: &mut Ui, p: &Palette, on: &mut bool, label: &str) -> Response 
     r.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, value, label));
     let t = ui.ctx().animate_bool(r.id, *on);
     let fill = blend(p.raised, p.green, t);
-    ui.painter().rect_filled(rect, CornerRadius::same(13), fill);
+    ui.painter().rect_filled(rect, p.round(13), fill);
     ui.painter().rect_stroke(
         rect,
-        CornerRadius::same(13),
+        p.round(13),
         Stroke::new(1.0, blend(p.faint, fill, t)),
         StrokeKind::Inside,
     );
@@ -187,7 +185,7 @@ pub fn icon_button_colored(
     } else {
         Color32::TRANSPARENT
     };
-    ui.painter().rect_filled(rect, CornerRadius::same(9), bg);
+    ui.painter().rect_filled(rect, p.round(9), bg);
     ui.painter().text(rect.center(), Align2::CENTER_CENTER, icon, theme::icon(17.0), color);
     focus_ring(ui, p, &r, 9);
     r.on_hover_text(label).on_hover_cursor(CursorIcon::PointingHand)
@@ -201,7 +199,7 @@ pub fn button(ui: &mut Ui, p: &Palette, icon: &str, label: &str, primary: bool) 
     label_a11y(&r, Role::Button, label);
     let base = if primary { p.fill } else { p.tint_soft() };
     let bg = if r.hovered() { blend(base, if primary { Color32::BLACK } else { p.text }, 0.1) } else { base };
-    ui.painter().rect_filled(rect, CornerRadius::same(9), bg);
+    ui.painter().rect_filled(rect, p.round(9), bg);
     let mut x = rect.left() + 13.0;
     if !icon.is_empty() {
         ui.painter().text(pos2(x + 8.0, rect.center().y), Align2::CENTER_CENTER, icon, theme::icon(16.0), fg);
@@ -275,7 +273,7 @@ pub fn segmented<T: PartialEq + Copy>(
     let total = (ui.available_width() - 8.0).min(options.len() as f32 * 150.0).max(1.0);
     let w = total / options.len().max(1) as f32;
     let (bar, base) = ui.allocate_exact_size(vec2(total, 32.0), Sense::hover());
-    ui.painter().rect_filled(bar, CornerRadius::same(9), p.raised);
+    ui.painter().rect_filled(bar, p.round(9), p.raised);
     for (i, (v, text)) in options.iter().enumerate() {
         let rect = Rect::from_min_size(bar.min + vec2(w * i as f32, 0.0), vec2(w, 32.0)).shrink(2.0);
         let r = ui.interact(rect, base.id.with(i), Sense::click());
@@ -284,7 +282,7 @@ pub fn segmented<T: PartialEq + Copy>(
         if on {
             ui.painter().rect_filled(
                 rect,
-                CornerRadius::same(7),
+                p.round(7),
                 if p.dark { blend(p.raised, p.text, 0.2) } else { p.card },
             );
         }

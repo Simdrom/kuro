@@ -134,6 +134,7 @@ pub fn harness_with(
     s.language = "en".into();
     s.theme = kuro_core::settings::Theme::Black;
     s.animations = false;
+    s.title_language = TitleLanguage::Romaji;
     setup(&mut s);
     store.save_settings(&s).unwrap();
     let mut h = Harness::builder()

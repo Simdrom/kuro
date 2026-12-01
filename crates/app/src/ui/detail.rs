@@ -42,6 +42,19 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 
 fn media(app: &mut App, ui: &mut Ui, r: MediaRef) {
     app.ensure_detail(r);
+    // The page takes the colour of its cover, and gives the app's back after.
+    let saved = app.p;
+    let cover = app.details[&r].data.as_ref().and_then(|d| d.media.cover.clone());
+    if app.s.cover_tint
+        && let Some(c) = cover.and_then(|u| app.tex.color(&u))
+    {
+        app.p = app.p.with_tint(c);
+    }
+    media_page(app, ui, r);
+    app.p = saved;
+}
+
+fn media_page(app: &mut App, ui: &mut Ui, r: MediaRef) {
     let p = app.p;
     let d = &app.details[&r];
     let (data, error, loading) = (d.data.clone(), d.error.clone(), d.loading);
@@ -304,7 +317,7 @@ fn my_card(app: &mut App, ui: &mut Ui, m: &Rc<Media>) {
         });
         return;
     };
-    egui::Frame::new().fill(p.fill).corner_radius(widgets::RADIUS).inner_margin(14).show(ui, |ui| {
+    egui::Frame::new().fill(p.fill).corner_radius(p.round(12)).inner_margin(14).show(ui, |ui| {
         ui.set_width(ui.available_width());
         let fg = egui::Color32::WHITE;
         ui.horizontal(|ui| {
@@ -525,7 +538,7 @@ fn streaming(app: &mut App, ui: &mut Ui, platforms: &[kuro_core::ExternalLink]) 
         let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click());
         widgets::label_a11y(&r, Role::Link, &l.site);
         if r.hovered() {
-            ui.painter().rect_filled(rect.expand2(vec2(8.0, 0.0)), CornerRadius::same(8), p.hover);
+            ui.painter().rect_filled(rect.expand2(vec2(8.0, 0.0)), p.round(8), p.hover);
         }
         let c = rect.center().y;
         // AniList's logos are white, drawn on the brand colour.
@@ -535,7 +548,7 @@ fn streaming(app: &mut App, ui: &mut Ui, platforms: &[kuro_core::ExternalLink]) 
             Some(tex) => {
                 let fill =
                     l.color.as_deref().and_then(|c| egui::Color32::from_hex(c).ok()).unwrap_or(p.raised);
-                ui.painter().rect_filled(badge, CornerRadius::same(6), fill);
+                ui.painter().rect_filled(badge, p.round(6), fill);
                 egui::Image::from_texture(tex).paint_at(ui, badge.shrink(3.0));
             }
             None => {
@@ -618,7 +631,7 @@ fn theme_row(app: &mut App, ui: &mut Ui, th: &Theme) {
         match track.as_ref().and_then(|x| x.artwork.as_deref()) {
             Some(a) => app.tex.paint(ui, &p, &app.bg, Some(a), rect, 7),
             None => {
-                ui.painter().rect_filled(rect, CornerRadius::same(7), p.raised);
+                ui.painter().rect_filled(rect, p.round(7), p.raised);
                 ui.painter().text(
                     rect.center(),
                     Align2::CENTER_CENTER,
@@ -715,7 +728,7 @@ fn portrait(app: &mut App, ui: &mut Ui, image: Option<&str>, name: &str, sub: &s
     let pic = Rect::from_min_size(rect.min, vec2(84.0, 112.0));
     app.tex.paint(ui, &p, &app.bg, image, pic, 8);
     if r.has_focus() {
-        ui.painter().rect_stroke(pic, 8, egui::Stroke::new(2.0, p.tint), egui::StrokeKind::Outside);
+        ui.painter().rect_stroke(pic, p.rad(8), egui::Stroke::new(2.0, p.tint), egui::StrokeKind::Outside);
     }
     let y = pic.bottom() + 4.0;
     let h = widgets::paint_text(ui, pos2(rect.left(), y), name, theme::semibold(11.5), p.text, 84.0, 2).y;
@@ -830,7 +843,11 @@ fn stats(app: &mut App, ui: &mut Ui, d: &MediaDetail) {
                 let half = (step * 0.34).min(22.0);
                 let base = rect.bottom() - 20.0;
                 let bar = Rect::from_min_max(pos2(cx - half, base - h.max(2.0)), pos2(cx + half, base));
-                ui.painter().rect_filled(bar, CornerRadius { nw: 4, ne: 4, sw: 0, se: 0 }, p.tint);
+                ui.painter().rect_filled(
+                    bar,
+                    CornerRadius { nw: p.rad(4), ne: p.rad(4), sw: p.rad(0), se: p.rad(0) },
+                    p.tint,
+                );
                 ui.painter().text(
                     pos2(cx, rect.bottom() - 8.0),
                     Align2::CENTER_CENTER,

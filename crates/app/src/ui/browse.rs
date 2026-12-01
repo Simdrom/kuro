@@ -5,7 +5,7 @@ use std::rc::Rc;
 use eframe::egui::{self, Ui, vec2};
 use kuro_api::Ranking;
 use kuro_core::links;
-use kuro_core::{Format, ListStatus, Media, MediaKind, Season, SeasonYear, Service, season};
+use kuro_core::{Format, Media, MediaKind, Season, SeasonYear, Service, season};
 
 use super::rows::{self, Item, Style};
 use crate::app::{Act, App, BrowseSort, Feed, Mine, today};
@@ -107,13 +107,15 @@ fn season_tools(app: &mut App, ui: &mut Ui) {
             }
         }
     });
-    let on = app.season.format.is_some() || app.season.mine_only;
+    let on = app.season.format.is_some() || app.season.mine != Mine::Any;
     let color = if on { p.orange } else { p.tint };
     let r = widgets::icon_button_colored(ui, &p, icons::FUNNEL, t("Filter"), color, true);
     egui::Popup::menu(&r).show(|ui| {
         ui.set_min_width(180.0);
         let v = &mut app.season;
-        ui.checkbox(&mut v.mine_only, t("Only titles in my list"));
+        for m in Mine::all() {
+            ui.selectable_value(&mut v.mine, m, m.label(MediaKind::Anime));
+        }
         ui.separator();
         ui.selectable_value(&mut v.format, None, t("All formats"));
         for f in [Format::Tv, Format::TvShort, Format::Movie, Format::Ona, Format::Ova, Format::Special] {
@@ -174,7 +176,7 @@ pub fn seasonal(app: &mut App, ui: &mut Ui) {
     let v = &app.season;
     list.retain(|i| {
         v.format.is_none_or(|f| f == i.media.format)
-            && (!v.mine_only || i.entry.is_some())
+            && v.mine.accepts(i.entry.as_deref())
             && i.media.matches(&v.text)
     });
     let lang = app.s.title_language;
@@ -186,7 +188,8 @@ pub fn seasonal(app: &mut App, ui: &mut Ui) {
         BrowseSort::StartDate => list.sort_by_key(|i| (i.media.start.is_none(), i.media.start)),
     }
     // Sorting and filtering need the whole season, which is a few pages.
-    let whole = v.sort != BrowseSort::Popularity || v.format.is_some() || v.mine_only || !v.text.is_empty();
+    let whole =
+        v.sort != BrowseSort::Popularity || v.format.is_some() || v.mine != Mine::Any || !v.text.is_empty();
     let f = std::mem::take(&mut app.season.feed);
     let more = feed(app, ui, "season", &f, &list);
     app.season.feed = f;
@@ -201,13 +204,7 @@ fn ranking_filters(app: &mut App, ui: &mut Ui) {
     let r = &mut app.ranking;
     widgets::select(ui, "ranking", t("Ranking"), &mut r.ranking, &options, |v| format::ranking(v).to_owned());
     let kind = r.kind;
-    let mut mine = vec![Mine::Any, Mine::NotAdded];
-    mine.extend(ListStatus::ALL.map(Mine::Status));
-    widgets::select(ui, "mine", t("In my list"), &mut r.mine, &mine, |m| match m {
-        Mine::Any => t("Any status").to_owned(),
-        Mine::NotAdded => t("Not in my list").to_owned(),
-        Mine::Status(s) => format::status(s, kind).to_owned(),
-    });
+    widgets::select(ui, "mine", t("In my list"), &mut r.mine, &Mine::all(), |m| m.label(kind).to_owned());
     if app.s.primary != Service::AniList {
         return;
     }

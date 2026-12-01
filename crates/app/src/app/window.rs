@@ -153,7 +153,13 @@ impl App {
             }
         }
         let dark = ctx.input(|i| i.raw.system_theme) != Some(egui::Theme::Light);
-        self.p = Palette::new(self.s.theme, dark, self.s.tint);
+        let time = ctx.input(|i| i.time);
+        if time - self.accent.1 >= 5.0 {
+            let c = self.sys.accent_color().map(|[r, g, b]| egui::Color32::from_rgb(r, g, b));
+            self.accent = (c, time);
+        }
+        self.p = Palette::from_settings(&self.s, dark, self.accent.0);
+        format::set_clock_12h(self.s.clock_12h);
         let look = (self.p, self.s.animations, self.s.zoom);
         if self.applied != Some(look) {
             self.applied = Some(look);
