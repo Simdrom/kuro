@@ -627,3 +627,7 @@ Delete the list “{}”?|¿Eliminar la lista «{}»?|Supprimer la liste « {} �
 Its titles stay in your list; they just leave this one.|Sus títulos siguen en tu lista; sólo salen de esta.|Ses titres restent dans ta liste ; ils quittent seulement celle-ci.|Die Titel bleiben in deiner Liste; sie verlassen nur diese.|I suoi titoli restano nella tua lista; escono solo da questa.|Titlene blir værende i listen din; de forlater bare denne.|작품은 내 목록에 그대로 남고 이 목록에서만 빠집니다.
 Delete|Eliminar|Supprimer|Löschen|Elimina|Slett|삭제
 New list…|Nueva lista…|Nouvelle liste…|Neue Liste…|Nuova lista…|Ny liste…|새 목록…
+{} calendars called Kuro. Keep just one?|{} calendarios llamados Kuro. ¿Dejar solo uno?|{} agendas nommés Kuro. En garder un seul ?|{} Kalender namens Kuro. Nur einen behalten?|{} calendari chiamati Kuro. Tenerne solo uno?|{} kalendere som heter Kuro. Beholde bare én?|Kuro라는 캘린더가 {}개 있습니다. 하나만 남길까요?
+Tidy up|Limpiar|Nettoyer|Aufräumen|Ripulisci|Rydd opp|정리
+Not now|Ahora no|Pas maintenant|Jetzt nicht|Non ora|Ikke nå|나중에
+Several calendars called Kuro were found. Open the settings to keep just one.|Hay varios calendarios llamados Kuro. Abre los ajustes para dejar solo uno.|Plusieurs agendas nommés Kuro ont été trouvés. Ouvre les réglages pour n’en garder qu’un.|Mehrere Kalender namens Kuro gefunden. Öffne die Einstellungen, um nur einen zu behalten.|Trovati più calendari chiamati Kuro. Apri le impostazioni per tenerne solo uno.|Flere kalendere som heter Kuro ble funnet. Åpne innstillingene for å beholde bare én.|Kuro라는 캘린더가 여러 개 있습니다. 설정에서 하나만 남기세요.
