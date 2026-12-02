@@ -694,7 +694,7 @@ fn calendar_section(app: &mut App, ui: &mut Ui) {
         ui,
         &p,
         t(
-            "With Google, Kuro makes calendars of its own in your account and keeps the one you choose up to date. It cannot see or change your other calendars.",
+            "With Google, Kuro makes calendars of its own in your account and keeps the one you choose up to date. It only reads the names of your other calendars, to find its own, and cannot see or change their events.",
         ),
     );
 }

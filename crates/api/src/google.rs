@@ -4,7 +4,8 @@
 //! loopback redirect on any free port. Google gives desktop clients a secret
 //! it documents as not confidential, and still wants it for the code
 //! exchange. The `calendar.app.created` scope only reaches calendars Kuro
-//! created itself, never the user's other calendars.
+//! created itself; `calendar.calendarlist.readonly` lets it read the names of
+//! the others, to find its own, and never their events.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
@@ -26,7 +27,8 @@ use crate::oauth::{self, CANCELLED, DONE, LOGIN_TIMEOUT, READ_TIMEOUT, TokenResp
 use crate::secrets::{SecretKey, SecretStore, Tokens};
 
 const CALENDAR_SCOPE: &str = "https://www.googleapis.com/auth/calendar.app.created";
-const SCOPES: &str = "openid email https://www.googleapis.com/auth/calendar.app.created";
+/// The list scope only gives calendar names, to find the one Kuro made before.
+const SCOPES: &str = "openid email https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/calendar.calendarlist.readonly";
 /// The sign-in error when the calendar box was left unticked.
 pub const NO_CALENDAR: &str = "no calendar access";
 /// Refresh this long before a token expires.
