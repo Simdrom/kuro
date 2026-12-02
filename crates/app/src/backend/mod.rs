@@ -147,6 +147,13 @@ pub enum Event {
         name: String,
         result: Outcome<String>,
     },
+    /// Google Calendar: the ids of the calendars called Kuro.
+    GoogleFound(Outcome<Vec<String>>),
+    /// Google Calendar: these leftover calendars were deleted.
+    GoogleCleaned {
+        deleted: Vec<String>,
+        result: Outcome<()>,
+    },
     /// Kioku: the sign-in window closed.
     KiokuConnected {
         platform: Platform,

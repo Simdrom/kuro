@@ -44,6 +44,12 @@ impl App {
         {
             return;
         }
+        if !self.google_checked {
+            // Before anything is sent: is there already a calendar called Kuro?
+            (self.google_checked, self.google_busy) = (true, true);
+            self.bg.google_find(GOOGLE_CALENDAR_NAME.into());
+            return;
+        }
         let all: Vec<ListEntry> = self.lib[0].iter().map(|e| (**e).clone()).collect();
         let episodes = kuro_core::calendar::episodes(&all, self.s.title_language, t("Episode"));
         if episodes == self.google_sent && now() - self.google_at < GOOGLE_EVERY {
@@ -66,6 +72,28 @@ impl App {
         self.bg.google_create(name.chars().take(100).collect());
     }
 
+    /// Keeps one of the calendars called Kuro, the one in use if it is among
+    /// them, and deletes the rest.
+    pub fn google_clean_up(&mut self) {
+        if self.google_cleaning || self.google_duplicates.len() < 2 {
+            return;
+        }
+        let keep = match self.google_duplicates.iter().find(|id| **id == self.s.google_calendar) {
+            Some(id) => id.clone(),
+            None => self.google_duplicates[0].clone(),
+        };
+        let extra: Vec<String> = self.google_duplicates.iter().filter(|id| **id != keep).cloned().collect();
+        if self.s.google_calendar != keep {
+            self.s.google_calendar.clone_from(&keep);
+            self.google_sent.clear();
+        }
+        if !self.s.google_calendars.iter().any(|c| c.id == keep) {
+            self.s.google_calendars.push(GoogleCalendar { id: keep, name: GOOGLE_CALENDAR_NAME.into() });
+        }
+        self.google_cleaning = true;
+        self.bg.google_delete(extra);
+    }
+
     pub fn google_connect(&mut self) {
         self.google_connecting = true;
         self.bg.google_connect();
@@ -79,5 +107,6 @@ impl App {
         self.s.google_calendars.clear();
         (self.google_sent, self.google_error, self.google_new) = (Vec::new(), None, None);
         self.google_expired = false;
+        (self.google_checked, self.google_duplicates) = (false, Vec::new());
     }
 }

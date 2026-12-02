@@ -254,10 +254,55 @@ impl App {
                         self.s.google_account = email;
                         self.google_error = None;
                         self.google_expired = false;
-                        // Sent again at once, with the new session.
-                        self.google_sent.clear();
+                        // Sent again at once, with the new session, after looking for
+                        // calendars already called Kuro.
+                        (self.google_sent, self.google_checked) = (Vec::new(), false);
                     }
                     Err(e) => self.say_error(google_error(&e)),
+                }
+            }
+            Event::GoogleFound(r) => {
+                self.google_busy = false;
+                match r {
+                    Ok(ids) => {
+                        let known = |s: &Settings, id: &str| s.google_calendars.iter().any(|c| c.id == id);
+                        // Nothing chosen yet, or the chosen one is gone: use the one that exists.
+                        let chosen = !self.s.google_calendar.is_empty()
+                            && (ids.contains(&self.s.google_calendar)
+                                || known(&self.s, &self.s.google_calendar));
+                        if !chosen && let Some(id) = ids.first() {
+                            if !known(&self.s, id) {
+                                self.s.google_calendars.push(GoogleCalendar {
+                                    id: id.clone(),
+                                    name: GOOGLE_CALENDAR_NAME.into(),
+                                });
+                            }
+                            self.s.google_calendar.clone_from(id);
+                        }
+                        if ids.len() > 1 {
+                            self.say(t("Several calendars called Kuro were found. Open the settings to keep just one."));
+                            self.google_duplicates = ids;
+                        } else {
+                            self.google_duplicates.clear();
+                        }
+                    }
+                    Err(e) => {
+                        self.google_expired = matches!(e, ApiError::Unauthorized);
+                        tracing::warn!("google calendars: {e}");
+                    }
+                }
+                self.google_sent.clear();
+            }
+            Event::GoogleCleaned { deleted, result } => {
+                self.google_cleaning = false;
+                self.s.google_calendars.retain(|c| !deleted.contains(&c.id));
+                self.google_duplicates.retain(|id| !deleted.contains(id));
+                match result {
+                    Ok(()) => self.google_duplicates.clear(),
+                    Err(e) => {
+                        self.google_expired = matches!(e, ApiError::Unauthorized);
+                        self.say_error(tf("Google Calendar could not be updated: {}", &[&google_error(&e)]));
+                    }
                 }
             }
             Event::GoogleSynced { asked, name, result } => {

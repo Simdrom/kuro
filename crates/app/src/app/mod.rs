@@ -123,6 +123,12 @@ pub struct App {
     pub google_new: Option<String>,
     /// A new Google calendar is being made.
     pub google_creating: bool,
+    /// Google was asked this session which calendars are called Kuro.
+    google_checked: bool,
+    /// Several calendars called Kuro, waiting for the user to tidy up.
+    pub google_duplicates: Vec<String>,
+    /// The leftover calendars are being deleted.
+    pub google_cleaning: bool,
     acts: Vec<Act>,
     next_tick: f64,
     airing_at: i64,
@@ -259,6 +265,9 @@ impl App {
             update: None,
             update_at: 0.0,
             google_creating: false,
+            google_checked: false,
+            google_duplicates: Vec::new(),
+            google_cleaning: false,
             acts: Vec::new(),
             next_tick: 0.0,
             airing_at: 0,

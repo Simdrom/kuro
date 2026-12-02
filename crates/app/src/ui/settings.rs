@@ -694,7 +694,7 @@ fn calendar_section(app: &mut App, ui: &mut Ui) {
         ui,
         &p,
         t(
-            "With Google, Kuro makes calendars of its own in your account and keeps the one you choose up to date. It cannot see or change your other calendars.",
+            "With Google, Kuro makes calendars of its own in your account and keeps the one you choose up to date. It only reads the names of your other calendars, to find its own, and cannot see or change their events.",
         ),
     );
 }
@@ -761,6 +761,23 @@ fn google_calendar_rows(app: &mut App, ui: &mut Ui) {
                 app.s.google_calendar = c.id.clone();
             }
         }
+    }
+    if app.google_duplicates.len() > 1 {
+        separator(ui, &p);
+        let text =
+            tf("{} calendars called Kuro. Keep just one?", &[&app.google_duplicates.len().to_string()]);
+        let cleaning = app.google_cleaning;
+        widgets::wide_row(ui, &p, icons::STACK, &text, |ui| {
+            let clean = ui
+                .add_enabled_ui(!cleaning, |ui| widgets::button(ui, &p, "", t("Tidy up"), true).clicked())
+                .inner;
+            if clean {
+                app.google_clean_up();
+            }
+            if widgets::button(ui, &p, "", t("Not now"), false).clicked() {
+                app.google_duplicates.clear();
+            }
+        });
     }
     let Some(mut name) = app.google_new.take() else { return };
     separator(ui, &p);

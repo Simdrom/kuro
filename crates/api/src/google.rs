@@ -4,7 +4,8 @@
 //! loopback redirect on any free port. Google gives desktop clients a secret
 //! it documents as not confidential, and still wants it for the code
 //! exchange. The `calendar.app.created` scope only reaches calendars Kuro
-//! created itself, never the user's other calendars.
+//! created itself; `calendar.calendarlist.readonly` lets it read the names of
+//! the others, to find its own, and never their events.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
@@ -26,7 +27,8 @@ use crate::oauth::{self, CANCELLED, DONE, LOGIN_TIMEOUT, READ_TIMEOUT, TokenResp
 use crate::secrets::{SecretKey, SecretStore, Tokens};
 
 const CALENDAR_SCOPE: &str = "https://www.googleapis.com/auth/calendar.app.created";
-const SCOPES: &str = "openid email https://www.googleapis.com/auth/calendar.app.created";
+/// The list scope only gives calendar names, to find the one Kuro made before.
+const SCOPES: &str = "openid email https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/calendar.calendarlist.readonly";
 /// The sign-in error when the calendar box was left unticked.
 pub const NO_CALENDAR: &str = "no calendar access";
 /// Refresh this long before a token expires.
@@ -216,7 +218,13 @@ impl Google {
     pub async fn sync(&self, calendar: &str, name: &str, episodes: &[Episode]) -> Result<String> {
         let token = self.token().await?;
         let calendar = match calendar {
-            "" => self.create_calendar(&token, name).await?,
+            // Lost track of it (settings cleared, another install): one already called
+            // `name` is used before making a new one.
+            "" => match self.find_calendars(&token, name).await {
+                Ok(found) if !found.is_empty() => found[0].clone(),
+                Err(ApiError::Unauthorized) => return Err(ApiError::Unauthorized),
+                _ => self.create_calendar(&token, name).await?,
+            },
             id => match self.json(self.get(&token, &format!("/calendars/{}", enc(id)))).await {
                 Ok(serde_json::Value::Object(_)) => id.to_owned(),
                 Err(ApiError::NotFound) => self.create_calendar(&token, name).await?,
@@ -256,6 +264,61 @@ impl Google {
     pub async fn create(&self, name: &str) -> Result<String> {
         let token = self.token().await?;
         self.create_calendar(&token, name).await
+    }
+
+    /// The ids of Kuro's calendars called `name`.
+    pub async fn find(&self, name: &str) -> Result<Vec<String>> {
+        let token = self.token().await?;
+        self.find_calendars(&token, name).await
+    }
+
+    /// Deletes a calendar of Kuro's own. One already gone is fine.
+    pub async fn delete(&self, calendar: &str) -> Result<()> {
+        let token = self.token().await?;
+        let req = self
+            .authed(self.http.client().delete(self.url(&format!("/calendars/{}", enc(calendar)))), &token);
+        match self.send(req).await {
+            Ok(()) | Err(ApiError::NotFound | ApiError::Status(410)) => Ok(()),
+            Err(e) => Err(e),
+        }
+    }
+
+    async fn find_calendars(&self, token: &str, name: &str) -> Result<Vec<String>> {
+        #[derive(Deserialize)]
+        struct List {
+            #[serde(default)]
+            items: Vec<Item>,
+            #[serde(rename = "nextPageToken")]
+            next: Option<String>,
+        }
+        #[derive(Deserialize)]
+        struct Item {
+            id: String,
+            #[serde(default)]
+            summary: String,
+            #[serde(default)]
+            deleted: bool,
+        }
+        let mut out = Vec::new();
+        let mut page: Option<String> = None;
+        for _ in 0..20 {
+            let mut req = self.get(token, "/users/me/calendarList").query(&[("maxResults", "250")]);
+            if let Some(p) = &page {
+                req = req.query(&[("pageToken", p)]);
+            }
+            let list: List = self.json(req).await?;
+            out.extend(
+                list.items
+                    .into_iter()
+                    .filter(|c| !c.deleted && !c.id.is_empty() && c.summary.trim() == name.trim())
+                    .map(|c| c.id),
+            );
+            match list.next {
+                Some(p) if !p.is_empty() => page = Some(p),
+                _ => break,
+            }
+        }
+        Ok(out)
     }
 
     /// Removes the events that have not ended yet from `calendar`, when
@@ -643,6 +706,11 @@ mod tests {
                 "end": {"dateTime": rfc3339(start + 24 * 60)},
             })
         };
+        Mock::given(method("GET"))
+            .and(path("/users/me/calendarList"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"items": []})))
+            .mount(&s)
+            .await;
         Mock::given(method("POST"))
             .and(path("/calendars"))
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({"id": "cal@group"})))
@@ -742,6 +810,11 @@ mod tests {
         let t =
             Tokens { access: "A".into(), refresh: Some("R".into()), expires_at: 1_900_000_000, device: None };
         secrets.save(SecretKey::Google, &t).unwrap();
+        Mock::given(method("GET"))
+            .and(path("/users/me/calendarList"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"items": []})))
+            .mount(&s)
+            .await;
         Mock::given(method("POST"))
             .and(path("/calendars"))
             .respond_with(ResponseTemplate::new(403).set_body_json(json!({"error": {
@@ -784,6 +857,61 @@ mod tests {
             .await;
         g.clear("old").await.unwrap();
         g.clear("gone").await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_calendar_called_kuro_is_reused_instead_of_made_again() {
+        let s = MockServer::start().await;
+        let secrets: Arc<dyn SecretStore> = Arc::new(MemorySecrets::default());
+        let t =
+            Tokens { access: "A".into(), refresh: Some("R".into()), expires_at: 1_900_000_000, device: None };
+        secrets.save(SecretKey::Google, &t).unwrap();
+        let g = google(&s, secrets);
+        Mock::given(method("GET"))
+            .and(path("/users/me/calendarList"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"items": [
+                {"id": "work", "summary": "Work"},
+                {"id": "first", "summary": "Kuro"},
+                {"id": "second", "summary": "Kuro"},
+            ]})))
+            .mount(&s)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/calendars/first/events"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"items": []})))
+            .mount(&s)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/calendars"))
+            .respond_with(ResponseTemplate::new(500))
+            .expect(0)
+            .mount(&s)
+            .await;
+        assert_eq!(g.find("Kuro").await.unwrap(), ["first", "second"]);
+        assert_eq!(g.sync("", "Kuro", &[]).await.unwrap(), "first");
+    }
+
+    #[tokio::test]
+    async fn deleting_a_calendar_that_is_gone_is_fine() {
+        let s = MockServer::start().await;
+        let secrets: Arc<dyn SecretStore> = Arc::new(MemorySecrets::default());
+        let t =
+            Tokens { access: "A".into(), refresh: Some("R".into()), expires_at: 1_900_000_000, device: None };
+        secrets.save(SecretKey::Google, &t).unwrap();
+        let g = google(&s, secrets);
+        Mock::given(method("DELETE"))
+            .and(path("/calendars/a%40group"))
+            .respond_with(ResponseTemplate::new(204))
+            .expect(1)
+            .mount(&s)
+            .await;
+        Mock::given(method("DELETE"))
+            .and(path("/calendars/gone"))
+            .respond_with(ResponseTemplate::new(404))
+            .mount(&s)
+            .await;
+        g.delete("a@group").await.unwrap();
+        g.delete("gone").await.unwrap();
     }
 
     #[test]
