@@ -348,13 +348,13 @@ mod windows {
             menu.append(&quit).map_err(err)?;
             let (open_id, quit_id) = (open.id().clone(), quit.id().clone());
             let reply = self.reply.clone();
-            MenuEvent::set_event_handler(Some(move |e: MenuEvent| {
+            MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e: MenuEvent| {
                 if e.id == open_id {
                     reply.send(Event::ShowWindow);
                 } else if e.id == quit_id {
                     reply.send(Event::Quit);
                 }
-            }));
+            })));
             let reply = self.reply.clone();
             TrayIconEvent::set_event_handler(Some(move |e| {
                 if matches!(e, TrayIconEvent::DoubleClick { button: MouseButton::Left, .. }) {
