@@ -11,6 +11,8 @@
 # The setup's tests check this file. A release fails if its section is empty, and then starts
 # an empty one for the next version.
 
+[0.10.0]
+
 [0.9.0]
 Fixed: Google Calendar no longer makes a new Kuro calendar each time; Kuro reuses the one you have and offers to tidy up duplicates. Sign out and in again to Google once to allow it.|Arreglado: Google Calendar ya no crea un calendario Kuro nuevo cada vez; Kuro reutiliza el que tienes y ofrece limpiar los duplicados. Cierra sesión en Google y vuelve a entrar una vez para permitirlo.|Corrigé : Google Agenda ne crée plus un nouvel agenda Kuro à chaque fois ; Kuro réutilise celui que vous avez et propose de nettoyer les doublons. Déconnectez-vous de Google puis reconnectez-vous une fois pour l'autoriser.|Behoben: Google Kalender legt nicht mehr jedes Mal einen neuen Kuro-Kalender an; Kuro nutzt den vorhandenen weiter und bietet an, Duplikate aufzuräumen. Melden Sie sich dafür einmal bei Google ab und wieder an.|Corretto: Google Calendar non crea più un nuovo calendario Kuro ogni volta; Kuro riusa quello che hai e propone di ripulire i duplicati. Esci da Google e rientra una volta per consentirlo.|Rettet: Google Kalender lager ikke lenger en ny Kuro-kalender hver gang; Kuro bruker den du har og tilbyr å rydde opp i duplikater. Logg ut av Google og inn igjen én gang for å tillate det.|수정: Google 캘린더에 Kuro 캘린더가 매번 새로 만들어지지 않습니다. 이미 있는 캘린더를 다시 쓰고 중복된 캘린더는 정리하도록 안내합니다. 허용하려면 Google에서 한 번 로그아웃했다가 다시 로그인하세요.
 
