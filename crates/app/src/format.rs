@@ -301,7 +301,50 @@ pub fn month(d: FuzzyDate) -> String {
 }
 
 fn local(at: i64) -> Option<ZonedDateTime> {
-    Some(Timestamp::from_second(at).ok()?.to_zoned_datetime(TimeZone::system()))
+    Some(Timestamp::from_second(at).ok()?.to_zoned_datetime(zone()))
+}
+
+static ZONE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// Shows times in the zone called `name` (`Europe/Madrid`); empty or unknown
+/// names follow the system, which on a remote desktop is often UTC.
+pub fn set_time_zone(name: &str) {
+    if let Ok(mut z) = ZONE.lock() {
+        name.clone_into(&mut z);
+    }
+}
+
+/// Zones offered in Settings.
+pub const ZONES: &[&str] = &[
+    "Europe/Madrid",
+    "Europe/London",
+    "Europe/Paris",
+    "Europe/Berlin",
+    "Europe/Rome",
+    "Europe/Lisbon",
+    "UTC",
+    "America/New_York",
+    "America/Chicago",
+    "America/Denver",
+    "America/Los_Angeles",
+    "America/Mexico_City",
+    "America/Bogota",
+    "America/Argentina/Buenos_Aires",
+    "America/Sao_Paulo",
+    "Asia/Tokyo",
+    "Asia/Seoul",
+    "Asia/Shanghai",
+    "Australia/Sydney",
+];
+
+/// The zone times are shown in.
+pub fn zone() -> TimeZone {
+    let name = ZONE.lock().map(|z| z.clone()).unwrap_or_default();
+    if name.is_empty() {
+        TimeZone::system()
+    } else {
+        TimeZone::get(&name).unwrap_or_else(|_| TimeZone::system())
+    }
 }
 
 static CLOCK_12H: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

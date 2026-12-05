@@ -417,6 +417,7 @@ They score|Puntúa|Ses notes|Bewertet|Vota|Gir karakter|점수 경향
 This backup could not be read: {}|No se pudo leer esta copia: {}|Cette sauvegarde est illisible : {}|Diese Sicherung konnte nicht gelesen werden: {}|Impossibile leggere questo backup: {}|Sikkerhetskopien kunne ikke leses: {}|이 백업을 읽을 수 없습니다: {}
 This title is not in your list.|Este título no está en tu lista.|Ce titre n’est pas dans ta liste.|Dieser Titel ist nicht in deiner Liste.|Questo titolo non è nella tua lista.|Denne tittelen er ikke i listen din.|이 작품은 목록에 없습니다.
 Time|Hora|Heure|Zeit|Ora|Tid|시간
+Time zone|Zona horaria|Fuseau horaire|Zeitzone|Fuso orario|Tidssone|시간대
 Time format|Formato de hora|Format de l’heure|Zeitformat|Formato dell’ora|Tidsformat|시간 형식
 Time watched|Tiempo visto|Temps de visionnage|Gesehene Zeit|Tempo di visione|Tid sett|시청 시간
 Times reread|Veces releído|Nombre de relectures|Erneut gelesen|Volte riletto|Ganger lest på nytt|다시 읽은 횟수

@@ -160,6 +160,7 @@ impl App {
         }
         self.p = Palette::from_settings(&self.s, dark, self.accent.0);
         format::set_clock_12h(self.s.clock_12h);
+        format::set_time_zone(&self.s.time_zone);
         let look = (self.p, self.s.animations, self.s.zoom);
         if self.applied != Some(look) {
             self.applied = Some(look);

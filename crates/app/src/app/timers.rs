@@ -89,7 +89,7 @@ impl App {
 
     fn send_notifications(&mut self) {
         let all: Vec<ListEntry> = self.lib[0].iter().map(|e| (**e).clone()).collect();
-        let plan = notify::plan(&all, &self.s.notifications, &TimeZone::system());
+        let plan = notify::plan(&all, &self.s.notifications, &crate::format::zone());
         let store = self.bg.store();
         let due = notify::due(plan, now(), |k| store.was_notified(k).unwrap_or(true));
         for d in &due {
@@ -120,7 +120,7 @@ impl App {
             let _ = store.mark_notified(&reminders::stale_key(e), now());
         }
         let week = weekly
-            .then(|| reminders::week_key(now(), hour, &TimeZone::system()))
+            .then(|| reminders::week_key(now(), hour, &crate::format::zone()))
             .flatten()
             .filter(|k| !store.was_notified(k).unwrap_or(true));
         if let Some(k) = &week {
