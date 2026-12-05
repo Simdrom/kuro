@@ -359,6 +359,8 @@ pub struct Settings {
     pub cover_tint: bool,
     /// `9:00 PM` instead of `21:00`.
     pub clock_12h: bool,
+    /// IANA name (`Europe/Madrid`) times are shown in; empty follows the system.
+    pub time_zone: String,
     // Accounts
     pub primary: Service,
     pub save_both: bool,
@@ -437,6 +439,7 @@ impl Default for Settings {
             high_contrast: false,
             cover_tint: false,
             clock_12h: false,
+            time_zone: String::new(),
             primary: Service::AniList,
             save_both: true,
             mal_client_id: String::new(),

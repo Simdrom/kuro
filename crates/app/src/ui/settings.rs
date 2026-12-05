@@ -165,6 +165,20 @@ fn general(app: &mut App, ui: &mut Ui) {
         select_row(ui, &p, icons::CLOCK, label, &mut s.clock_12h, &[false, true], |twelve| {
             format::hour_minute(21, 0, twelve)
         });
+        separator(ui, &p);
+        let mut zones = vec![String::new()];
+        zones.extend(format::ZONES.iter().map(|z| (*z).to_owned()));
+        if !zones.contains(&s.time_zone) {
+            zones.push(s.time_zone.clone());
+        }
+        let mut v = zones.iter().position(|z| *z == s.time_zone).unwrap_or(0);
+        let idx: Vec<usize> = (0..zones.len()).collect();
+        let label = t("Time zone");
+        if select_row(ui, &p, icons::CLOCK, label, &mut v, &idx, |i| {
+            if zones[i].is_empty() { t("System").to_owned() } else { zones[i].replace('_', " ") }
+        }) {
+            s.time_zone.clone_from(&zones[v]);
+        }
     });
     section(ui, &p, t("Windows"));
     card(ui, &p, |ui| {

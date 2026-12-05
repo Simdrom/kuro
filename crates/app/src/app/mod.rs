@@ -9,7 +9,6 @@ use std::rc::Rc;
 
 use eframe::egui::{self, Key, Modifiers, Vec2};
 use jiff::civil::Date;
-use jiff::tz::TimeZone;
 use kuro_api::music::Track;
 use kuro_api::{ApiError, Page, Ranking, RankingQuery, SeasonQuery, Tokens};
 use kuro_core::friends::{Friend, FriendProfile, MAX_FRIENDS, valid_name};
@@ -158,7 +157,7 @@ fn same_state(a: &ListEntry, b: &ListEntry) -> bool {
 }
 
 pub fn today() -> Date {
-    jiff::ZonedDateTime::now().date()
+    jiff::Timestamp::now().to_zoned_datetime(crate::format::zone()).date()
 }
 
 fn slot(k: MediaKind) -> usize {

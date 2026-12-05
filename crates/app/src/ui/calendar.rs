@@ -7,7 +7,6 @@ use eframe::egui::{self, CursorIcon, RichText, Sense, Ui};
 use jiff::Timestamp;
 use jiff::ToSpan;
 use jiff::civil::Date;
-use jiff::tz::TimeZone;
 use kuro_core::calendar::{self, Change};
 use kuro_core::{Media, MediaKind};
 
@@ -20,11 +19,11 @@ use crate::{format, icons, theme, widgets};
 const DAYS: i64 = 7;
 
 fn start_of(d: Date) -> i64 {
-    d.to_zoned_datetime(TimeZone::system()).map_or(0, |z| z.timestamp().as_second())
+    d.to_zoned_datetime(format::zone()).map_or(0, |z| z.timestamp().as_second())
 }
 
 fn date_of(at: i64) -> Option<Date> {
-    Some(Timestamp::from_second(at).ok()?.to_zoned_datetime(TimeZone::system()).date())
+    Some(Timestamp::from_second(at).ok()?.to_zoned_datetime(format::zone()).date())
 }
 
 fn day_label(d: Date, offset: i64) -> String {
