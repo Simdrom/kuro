@@ -185,6 +185,8 @@ pub enum Event {
     OpenLink(String),
     /// A notification's button: this episode was watched.
     MarkEpisode(kuro_core::MediaRef, u32),
+    /// A notification's button: install the newer Kuro.
+    InstallUpdate,
     ShowWindow,
     Quit,
 }

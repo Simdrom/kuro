@@ -107,6 +107,8 @@ pub struct Notice {
     pub link: Option<String>,
     /// Offers a button that marks this episode as watched.
     pub mark: Option<(kuro_core::MediaRef, u32)>,
+    /// Offers a button that installs the newer Kuro.
+    pub install: bool,
 }
 
 impl Notice {
@@ -191,6 +193,7 @@ mod windows {
     /// Toast button actions.
     const MARK: &str = "mark";
     const OPEN: &str = "open";
+    const INSTALL: &str = "install";
 
     fn toast_key() -> String {
         format!(r"Software\Classes\AppUserModelId\{APP_ID}")
@@ -296,6 +299,9 @@ mod windows {
             if let Some((_, ep)) = n.mark {
                 toast = toast.add_button(&tf("Mark episode {}", &[&ep]), MARK);
             }
+            if n.install {
+                toast = toast.add_button(t("Install now"), INSTALL);
+            }
             if n.link.is_some() {
                 toast = toast.add_button(t("Open"), OPEN);
             }
@@ -305,6 +311,10 @@ mod windows {
                 match (action.as_deref(), mark) {
                     // Marking happens in the background, without bringing the window up.
                     (Some(MARK), Some((r, ep))) => reply.send(Event::MarkEpisode(r, ep)),
+                    (Some(INSTALL), _) => {
+                        reply.send(Event::ShowWindow);
+                        reply.send(Event::InstallUpdate);
+                    }
                     _ => {
                         reply.send(Event::ShowWindow);
                         if let Some(l) = &link {
@@ -473,6 +483,7 @@ mod tests {
             image: Some(cover),
             link: Some("https://anilist.co/anime/1".into()),
             mark: Some((r, 9)),
+            install: false,
         });
         assert!(
             std::fs::read_dir(&dir)

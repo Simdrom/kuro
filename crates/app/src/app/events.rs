@@ -448,6 +448,12 @@ impl App {
                 self.open_link(&l);
             }
             Event::MarkEpisode(r, ep) => self.mark_episode(r, ep),
+            // From the notification: About shows the download and anything that goes wrong.
+            Event::InstallUpdate => {
+                self.act(Act::Go(Tab::Settings));
+                self.act(Act::Push(Route::Settings(SettingsPage::About)));
+                self.act(Act::InstallUpdate);
+            }
             Event::ShowWindow => self.show_window(ctx),
             Event::Quit => {
                 self.really_quit = true;

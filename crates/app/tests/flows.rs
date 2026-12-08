@@ -619,6 +619,13 @@ fn an_installed_copy_installs_the_newer_version_itself() {
     assert!(h.state().install_error.is_some(), "a failed download is explained");
     settle(&mut h);
     assert!(h.query_by_label("Install now").is_some(), "and can be tried again");
+    // The notification's button starts it too, and shows where it goes.
+    h.state_mut().routes.clear();
+    h.state_mut().act(Act::Go(Tab::Anime));
+    h.state_mut().handle(&ctx, Event::InstallUpdate);
+    settle(&mut h);
+    assert!(h.state().installing);
+    assert_eq!(h.state().routes.last(), Some(&Route::Settings(SettingsPage::About)));
 }
 
 #[test]
