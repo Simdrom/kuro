@@ -14,8 +14,11 @@ AniList and MyAnimeList, or with a list that stays on your computer.
 **[Download](https://github.com/Simdrom/kuro/releases/latest)** ·
 [Privacy policy](https://simdrom.github.io/kuro/privacy.html)
 
-Independent project. Not affiliated with AniList or MyAnimeList, and built
-without any of their code or artwork.
+Inspired by **ManGo**, the anime and manga tracker for iOS made by
+RocketScience IT: its design was the starting point for this app.
+
+Independent project. Not affiliated with RocketScience IT, AniList or
+MyAnimeList, and built without any of their code or artwork.
 
 ![Kuro: your anime list with a title open beside it](docs/screenshots/list-and-detail.png)
 
