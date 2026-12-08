@@ -11,6 +11,8 @@
 # The setup's tests check this file. A release fails if its section is empty, and then starts
 # an empty one for the next version.
 
+[0.11.0]
+
 [0.10.0]
 New: when a new version is out, Kuro can install it itself from Settings › About and open again, with no download to run.|Nuevo: cuando sale una versión nueva, Kuro puede instalarla ella misma desde Ajustes › Acerca de y volver a abrirse, sin descargar nada a mano.|Nouveau : quand une nouvelle version sort, Kuro peut l'installer elle-même depuis Réglages › À propos et se rouvrir, sans rien télécharger vous-même.|Neu: Wenn eine neue Version erscheint, kann Kuro sie unter Einstellungen › Über selbst installieren und sich wieder öffnen, ohne dass Sie etwas herunterladen müssen.|Novità: quando esce una nuova versione, Kuro può installarla da sé da Impostazioni › Informazioni e riaprirsi, senza scaricare nulla a mano.|Nytt: Når en ny versjon er ute, kan Kuro installere den selv fra Innstillinger › Om og åpnes igjen, uten at du må laste ned noe.|새 기능: 새 버전이 나오면 설정 › 정보에서 Kuro가 직접 설치하고 다시 열립니다. 따로 내려받을 필요가 없습니다.
 
