@@ -70,7 +70,11 @@ impl App {
         drop(store);
         if !told {
             let mut n = Notice::new("Kuro", tf("Kuro {} is available", &[&r.version]));
-            n.detail = Some(t("Settings › About has the download.").into());
+            let install = self.installable && r.installable();
+            let detail =
+                if install { t("Install it now?") } else { t("Settings › About has the download.") };
+            n.detail = Some(detail.into());
+            n.install = install;
             n.link = Some("kuro://tab/settings".into());
             self.sys.notify(n);
         }

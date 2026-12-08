@@ -107,6 +107,8 @@ pub struct Notice {
     pub link: Option<String>,
     /// Offers a button that marks this episode as watched.
     pub mark: Option<(kuro_core::MediaRef, u32)>,
+    /// Offers a button that installs the newer Kuro.
+    pub install: bool,
 }
 
 impl Notice {
@@ -129,6 +131,14 @@ pub trait System {
     /// The accent colour chosen in Windows, as RGB.
     fn accent_color(&self) -> Option<[u8; 3]> {
         None
+    }
+    /// Whether this copy is the one Kuro's setup installed, which a newer setup replaces.
+    fn installed_here(&self) -> bool {
+        false
+    }
+    /// Starts a downloaded setup that updates Kuro without asking and opens it again.
+    fn run_setup(&self, _setup: &std::path::Path) -> Result<(), String> {
+        Err("not supported here".into())
     }
 }
 
@@ -177,9 +187,13 @@ mod windows {
     const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
     const RUN_VALUE: &str = "Kuro";
     const PROTOCOL: &str = r"Software\Classes\kuro";
+    /// Where Kuro's setup registers the copy it installed (crates/setup/src/engine.rs).
+    const UNINSTALL: &str =
+        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{430942B2-A6DE-46B7-96A7-DDF405974F13}_is1";
     /// Toast button actions.
     const MARK: &str = "mark";
     const OPEN: &str = "open";
+    const INSTALL: &str = "install";
 
     fn toast_key() -> String {
         format!(r"Software\Classes\AppUserModelId\{APP_ID}")
@@ -255,6 +269,25 @@ mod windows {
     }
 
     impl System for WindowsSystem {
+        fn installed_here(&self) -> bool {
+            let Ok(dir) = CURRENT_USER.open(UNINSTALL).and_then(|k| k.get_string("InstallLocation")) else {
+                return false;
+            };
+            let here = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf));
+            match (here.and_then(|h| h.canonicalize().ok()), Path::new(&dir).canonicalize()) {
+                (Some(h), Ok(d)) => h == d,
+                _ => false,
+            }
+        }
+
+        fn run_setup(&self, setup: &Path) -> Result<(), String> {
+            std::process::Command::new(setup)
+                .args(["/S", "/launch"])
+                .spawn()
+                .map(drop)
+                .map_err(|e| e.to_string())
+        }
+
         fn notify(&self, n: Notice) {
             let mut toast = Toast::new(APP_ID).title(&n.title).text1(&n.body).duration(ToastDuration::Short);
             if let Some(d) = &n.detail {
@@ -266,6 +299,9 @@ mod windows {
             if let Some((_, ep)) = n.mark {
                 toast = toast.add_button(&tf("Mark episode {}", &[&ep]), MARK);
             }
+            if n.install {
+                toast = toast.add_button(t("Install now"), INSTALL);
+            }
             if n.link.is_some() {
                 toast = toast.add_button(t("Open"), OPEN);
             }
@@ -275,6 +311,10 @@ mod windows {
                 match (action.as_deref(), mark) {
                     // Marking happens in the background, without bringing the window up.
                     (Some(MARK), Some((r, ep))) => reply.send(Event::MarkEpisode(r, ep)),
+                    (Some(INSTALL), _) => {
+                        reply.send(Event::ShowWindow);
+                        reply.send(Event::InstallUpdate);
+                    }
                     _ => {
                         reply.send(Event::ShowWindow);
                         if let Some(l) = &link {
@@ -443,6 +483,7 @@ mod tests {
             image: Some(cover),
             link: Some("https://anilist.co/anime/1".into()),
             mark: Some((r, 9)),
+            install: false,
         });
         assert!(
             std::fs::read_dir(&dir)

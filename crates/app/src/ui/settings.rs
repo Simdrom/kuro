@@ -1018,8 +1018,18 @@ fn about(app: &mut App, ui: &mut Ui) {
         toggle_row(ui, &p, icons::CLOUD_ARROW_UP, t("Check for new versions"), &mut app.s.check_updates);
         if let Some(u) = app.update.clone() {
             separator(ui, &p);
+            let install = app.installable && u.installable();
             row(ui, &p, icons::SPARKLE, &tf("Kuro {} is available", &[&u.version]), |ui| {
-                if widgets::button(ui, &p, icons::ARROW_SQUARE_OUT, t("Download"), true).clicked() {
+                if install {
+                    let label = if app.installing { t("Downloading…") } else { t("Install now") };
+                    let b = ui.add_enabled_ui(!app.installing, |ui| {
+                        widgets::button(ui, &p, icons::TRAY_ARROW_DOWN, label, true)
+                    });
+                    if b.inner.clicked() {
+                        app.act(Act::InstallUpdate);
+                    }
+                }
+                if widgets::button(ui, &p, icons::ARROW_SQUARE_OUT, t("Download"), !install).clicked() {
                     app.act(Act::Url(u.url.clone()));
                 }
                 if widgets::button(ui, &p, "", t("Skip this version"), false).clicked() {
@@ -1028,6 +1038,11 @@ fn about(app: &mut App, ui: &mut Ui) {
             });
         }
     });
+    if let Some(e) = app.update.as_ref().and(app.install_error.as_ref()) {
+        note(ui, &p, &tf("The update could not be installed: {}", &[e]));
+    } else if app.update.as_ref().is_some_and(|u| app.installable && u.installable()) {
+        note(ui, &p, t("Kuro closes, updates and opens again by itself."));
+    }
     note(
         ui,
         &p,

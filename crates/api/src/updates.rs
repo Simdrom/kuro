@@ -1,12 +1,25 @@
-//! Whether a newer Kuro has been published, from its releases on GitHub.
+//! Whether a newer Kuro has been published, from its releases on GitHub, and its setup.
 
+use std::time::Duration;
+
+use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::http::{ApiError, Http, Result, Throttle};
+use sha2::{Digest, Sha256};
+
+use crate::http::{ApiError, Http, Result, Throttle, check, read_limited};
 
 /// Where Kuro is published.
 pub const REPOSITORY: &str = "Simdrom/kuro";
+
+/// Where a release's files are, before GitHub sends the download elsewhere.
+const DOWNLOADS: &str = "https://github.com/Simdrom/kuro/releases/download/";
+/// The only hosts a release file is fetched from: GitHub and the storage it redirects to.
+const HOSTS: [&str; 3] =
+    ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"];
+/// A setup is a few megabytes; anything far larger is not one.
+const MAX_SETUP: usize = 128 * 1024 * 1024;
 
 /// A published version of Kuro.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -15,6 +28,24 @@ pub struct Release {
     pub version: String,
     /// The release page, where the setup is downloaded.
     pub url: String,
+    /// The Windows setup's download address; empty when the release has none.
+    #[serde(default)]
+    pub setup: String,
+    /// The `SHA256SUMS` file the setup is checked against; empty when the release has none.
+    #[serde(default)]
+    pub sums: String,
+}
+
+impl Release {
+    /// The setup's file name, as the release workflow names it.
+    pub fn setup_name(&self) -> String {
+        format!("kuro-{}-windows-x64-setup.exe", self.version)
+    }
+
+    /// Whether the setup can be downloaded and checked.
+    pub fn installable(&self) -> bool {
+        !self.setup.is_empty() && !self.sums.is_empty()
+    }
 }
 
 #[derive(Clone)]
@@ -51,6 +82,66 @@ impl Updates {
         let v: Value = self.http.json(req, &self.throttle).await?;
         parse(&v)
     }
+
+    /// The release's setup, refused unless its SHA-256 matches the one in `SHA256SUMS`.
+    pub async fn download_setup(&self, r: &Release) -> Result<Vec<u8>> {
+        if !r.installable() {
+            return Err(ApiError::Unavailable);
+        }
+        let sums = String::from_utf8(self.fetch(&r.sums, 64 * 1024).await?)
+            .map_err(|_| ApiError::Decode("SHA256SUMS is not text".into()))?;
+        let name = r.setup_name();
+        let want =
+            sum_for(&sums, &name).ok_or_else(|| ApiError::Decode(format!("no checksum for {name}")))?;
+        let bytes = self.fetch(&r.setup, MAX_SETUP).await?;
+        if hex(&Sha256::digest(&bytes)) != want {
+            return Err(ApiError::Decode("the setup's checksum does not match".into()));
+        }
+        Ok(bytes)
+    }
+
+    /// Follows GitHub's redirects by hand, so only its own hosts are ever reached.
+    async fn fetch(&self, url: &str, max: usize) -> Result<Vec<u8>> {
+        let mut url = url.to_owned();
+        for _ in 0..5 {
+            if !self.allowed(&url) {
+                return Err(ApiError::Blocked);
+            }
+            let req = self.http.client().get(&url).timeout(Duration::from_secs(600));
+            let res = self.http.send(req, &self.throttle).await?;
+            if res.status().is_redirection() && res.status() != StatusCode::NOT_MODIFIED {
+                let next =
+                    res.headers().get("location").and_then(|v| v.to_str().ok()).ok_or(ApiError::Blocked)?;
+                url = res.url().join(next).map_err(|_| ApiError::Blocked)?.to_string();
+                continue;
+            }
+            return read_limited(check(res)?, max).await;
+        }
+        Err(ApiError::Blocked)
+    }
+
+    fn allowed(&self, url: &str) -> bool {
+        // Only test clients reach plain HTTP, on a mock server.
+        if self.http.allows_plain_http() {
+            return true;
+        }
+        url::Url::parse(url)
+            .is_ok_and(|u| u.scheme() == "https" && u.host_str().is_some_and(|h| HOSTS.contains(&h)))
+    }
+}
+
+/// The checksum `sha256sum` wrote for `name`, in lower case.
+fn sum_for(sums: &str, name: &str) -> Option<String> {
+    sums.lines().find_map(|line| {
+        let (hash, file) = line.trim().split_once(char::is_whitespace)?;
+        let file = file.trim_start().trim_start_matches('*');
+        (file == name && hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+            .then(|| hash.to_ascii_lowercase())
+    })
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 fn parse(v: &Value) -> Result<Release> {
@@ -62,7 +153,22 @@ fn parse(v: &Value) -> Result<Release> {
     // Only Kuro's own release pages are ever opened.
     let page = format!("https://github.com/{REPOSITORY}/releases/");
     let url = v["html_url"].as_str().filter(|u| u.starts_with(&page)).ok_or(ApiError::Blocked)?;
-    Ok(Release { version: version.to_owned(), url: url.to_owned() })
+    // Files only from this release's own download folder.
+    let folder = format!("{DOWNLOADS}{tag}/");
+    let asset = |name: &str| {
+        v["assets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|a| a["name"].as_str() == Some(name))
+            .find_map(|a| a["browser_download_url"].as_str().filter(|u| u.starts_with(&folder)))
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let mut r = Release { version: version.to_owned(), url: url.to_owned(), ..Release::default() };
+    r.setup = asset(&r.setup_name());
+    r.sums = asset("SHA256SUMS");
+    Ok(r)
 }
 
 fn parse_version(v: &str) -> Option<[u64; 3]> {
@@ -109,6 +215,88 @@ mod tests {
         let r = u.latest().await.unwrap();
         assert_eq!(r.version, "0.7.0");
         assert_eq!(r.url, "https://github.com/Simdrom/kuro/releases/tag/v0.7.0");
+        assert!(!r.installable(), "a release without files has no setup");
+    }
+
+    #[test]
+    fn finds_the_setup_and_its_checksums() {
+        let dl = "https://github.com/Simdrom/kuro/releases/download/v1.2.0/";
+        let r = parse(&json!({
+            "tag_name": "v1.2.0",
+            "html_url": "https://github.com/Simdrom/kuro/releases/tag/v1.2.0",
+            "assets": [
+                {"name": "kuro-1.2.0-windows-x64.zip", "browser_download_url": format!("{dl}kuro-1.2.0-windows-x64.zip")},
+                {"name": "kuro-1.2.0-windows-x64-setup.exe", "browser_download_url": format!("{dl}kuro-1.2.0-windows-x64-setup.exe")},
+                {"name": "SHA256SUMS", "browser_download_url": "https://evil.example/SHA256SUMS"},
+            ],
+        }))
+        .unwrap();
+        assert_eq!(r.setup, format!("{dl}kuro-1.2.0-windows-x64-setup.exe"));
+        assert_eq!(r.sums, "", "files from elsewhere are ignored");
+        assert!(!r.installable());
+    }
+
+    #[test]
+    fn reads_sha256sum_lines() {
+        let a = "a".repeat(64);
+        let sums = format!(
+            "{}  kuro-1.0.0-windows-x64.zip\n{a} *kuro-1.0.0-windows-x64-setup.exe\n",
+            "b".repeat(64)
+        );
+        assert_eq!(sum_for(&sums, "kuro-1.0.0-windows-x64-setup.exe"), Some(a));
+        assert_eq!(sum_for(&sums, "other.exe"), None);
+        assert_eq!(sum_for("xyz  kuro.exe", "kuro.exe"), None);
+    }
+
+    fn release_at(s: &MockServer) -> Release {
+        Release {
+            version: "1.0.0".into(),
+            url: String::new(),
+            setup: format!("{}/dl/setup", s.uri()),
+            sums: format!("{}/dl/SHA256SUMS", s.uri()),
+        }
+    }
+
+    async fn serve(s: &MockServer, setup: &[u8], sum_of: &[u8]) {
+        let sums = format!("{}  kuro-1.0.0-windows-x64-setup.exe\n", hex(&Sha256::digest(sum_of)));
+        Mock::given(path("/dl/SHA256SUMS"))
+            .respond_with(ResponseTemplate::new(200).set_body_string(sums))
+            .mount(s)
+            .await;
+        // GitHub sends release files on to its storage.
+        Mock::given(path("/dl/setup"))
+            .respond_with(ResponseTemplate::new(302).insert_header("location", "/storage/setup"))
+            .mount(s)
+            .await;
+        Mock::given(path("/storage/setup"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(setup))
+            .mount(s)
+            .await;
+    }
+
+    #[tokio::test]
+    async fn downloads_a_setup_that_matches_its_checksum() {
+        let s = MockServer::start().await;
+        serve(&s, b"setup bytes", b"setup bytes").await;
+        let u = Updates::with_endpoint(Http::strict_for_tests("Kuro/test").unwrap(), &s.uri());
+        assert_eq!(u.download_setup(&release_at(&s)).await.unwrap(), b"setup bytes");
+    }
+
+    #[tokio::test]
+    async fn refuses_a_setup_that_does_not_match() {
+        let s = MockServer::start().await;
+        serve(&s, b"tampered", b"setup bytes").await;
+        let u = Updates::with_endpoint(Http::strict_for_tests("Kuro/test").unwrap(), &s.uri());
+        assert!(matches!(u.download_setup(&release_at(&s)).await, Err(ApiError::Decode(_))));
+    }
+
+    #[test]
+    fn only_github_hosts_are_reached() {
+        let u = Updates::new().unwrap();
+        assert!(u.allowed("https://github.com/Simdrom/kuro/releases/download/v1.0.0/SHA256SUMS"));
+        assert!(u.allowed("https://release-assets.githubusercontent.com/x?sig=1"));
+        assert!(!u.allowed("http://github.com/x"));
+        assert!(!u.allowed("https://github.com.evil.example/x"));
     }
 
     #[test]

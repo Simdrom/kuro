@@ -179,10 +179,14 @@ pub enum Event {
     },
     /// The newest published Kuro.
     Release(Outcome<kuro_api::updates::Release>),
+    /// A newer setup, downloaded and checked.
+    SetupReady(Outcome<PathBuf>),
     /// A link passed by another process or the tray.
     OpenLink(String),
     /// A notification's button: this episode was watched.
     MarkEpisode(kuro_core::MediaRef, u32),
+    /// A notification's button: install the newer Kuro.
+    InstallUpdate,
     ShowWindow,
     Quit,
 }
@@ -435,6 +439,25 @@ impl Backend {
         let updates = self.api.updates.clone();
         self.cached("latest-release".into(), 0, async move { updates.latest().await }, |r, _| {
             Event::Release(r)
+        });
+    }
+
+    /// Downloads the release's setup into the temporary folder, once its checksum matches.
+    pub fn download_setup(&self, r: kuro_api::updates::Release) {
+        let (updates, reply) = (self.api.updates.clone(), self.reply());
+        self.spawn(async move {
+            let result = async {
+                let bytes = updates.download_setup(&r).await?;
+                let dir = std::env::temp_dir().join("kuro-update");
+                // Setups of earlier updates are not needed any more.
+                let _ = std::fs::remove_dir_all(&dir);
+                let path = dir.join(r.setup_name());
+                std::fs::create_dir_all(&dir)
+                    .and_then(|()| std::fs::write(&path, bytes))
+                    .map_err(|e| ApiError::Service(e.to_string()))?;
+                Ok(path)
+            };
+            reply.send(Event::SetupReady(result.await));
         });
     }
 

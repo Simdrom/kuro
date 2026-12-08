@@ -118,6 +118,12 @@ pub struct App {
     pub update: Option<kuro_api::updates::Release>,
     /// When GitHub is asked next whether a newer Kuro is out.
     update_at: f64,
+    /// This copy was installed by the setup, so a newer setup can replace it.
+    pub installable: bool,
+    /// The newer setup is being downloaded.
+    pub installing: bool,
+    /// Why the last update could not be installed.
+    pub install_error: Option<String>,
     /// The name being typed for a new Google calendar.
     pub google_new: Option<String>,
     /// A new Google calendar is being made.
@@ -171,6 +177,7 @@ impl App {
     pub fn new(ctx: &egui::Context, bg: Backend, sys: Box<dyn System>, hidden: bool) -> Self {
         let s = bg.store().settings().unwrap_or_default();
         let saved_primary = s.primary;
+        let installable = sys.installed_here();
         i18n::set(&s.language);
         theme::install_fonts(ctx);
         let p = Palette::from_settings(&s, true, None);
@@ -263,6 +270,9 @@ impl App {
             google_new: None,
             update: None,
             update_at: 0.0,
+            installable,
+            installing: false,
+            install_error: None,
             google_creating: false,
             google_checked: false,
             google_duplicates: Vec::new(),
