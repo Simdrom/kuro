@@ -14,11 +14,8 @@ AniList and MyAnimeList, or with a list that stays on your computer.
 **[Download](https://github.com/Simdrom/kuro/releases/latest)** ·
 [Privacy policy](https://simdrom.github.io/kuro/privacy.html)
 
-Inspired by **ManGo**, the anime and manga tracker for iOS made by
-RocketScience IT: its design was the starting point for this app.
-
-Independent project. Not affiliated with RocketScience IT, AniList or
-MyAnimeList, and built without any of their code or artwork.
+Independent project. Not affiliated with AniList or MyAnimeList, and built
+without any of their code or artwork.
 
 ![Kuro: your anime list with a title open beside it](docs/screenshots/list-and-detail.png)
 
@@ -35,7 +32,6 @@ invented titles, so no cover art appears.</sub>
 - [Run from source](#run-from-source)
 - [Kioku](#kioku)
 - [Automation](#automation)
-- [What changes from a phone app](#what-changes-from-a-phone-app)
 - [Project structure](#project-structure) · [Security](#security) · [Tests](#tests) ·
   [Branches and releases](#branches-and-releases)
 
@@ -419,24 +415,6 @@ available yet.
   change my list** is on; then a title's menu copies one. They only touch
   titles already in the list, never move a finished title and answer with a
   notification when the window is not in front.
-
-## What changes from a phone app
-
-Kuro started from ManGo on iOS. This is how its phone features carry over to
-the desktop.
-
-| On a phone | Here |
-| --- | --- |
-| Home screen widgets | Always-on-top desktop widget |
-| Live Activity | Binge session mini window |
-| Swipe actions | Drag a row, double-click, middle-click, context menu |
-| Siri Shortcuts | Ctrl+K palette and `kuro://` links |
-| Safari extension | `kuro://` links, bookmarklet, copied links |
-| Watch app | Tray icon and Windows notifications |
-
-Not included: watch complications, visionOS, and Arabic (the interface toolkit
-has no right-to-left layout). Spotify opens a search, since its catalogue API
-needs a private key.
 
 ## Project structure
 
