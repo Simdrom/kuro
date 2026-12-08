@@ -430,6 +430,20 @@ impl App {
                 Ok(r) => self.found_release(r),
                 Err(e) => tracing::info!("no answer about new versions: {e}"),
             },
+            Event::SetupReady(r) => {
+                self.installing = false;
+                match r.map_err(|e| format::error(&e)).and_then(|path| self.sys.run_setup(&path)) {
+                    // The setup closes Kuro anyway; closing now saves everything first.
+                    Ok(()) => {
+                        self.really_quit = true;
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    }
+                    Err(e) => {
+                        tracing::warn!("update not installed: {e}");
+                        self.install_error = Some(e);
+                    }
+                }
+            }
             Event::OpenLink(l) => {
                 self.open_link(&l);
             }

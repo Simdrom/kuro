@@ -128,6 +128,15 @@ impl App {
             }
             Act::Undo => self.undo(),
             Act::Url(u) => self.sys.open_url(&u),
+            Act::InstallUpdate => {
+                if let Some(u) = self.update.clone().filter(|u| self.installable && u.installable())
+                    && !self.installing
+                {
+                    self.installing = true;
+                    self.install_error = None;
+                    self.bg.download_setup(u);
+                }
+            }
             Act::Copy(text) => {
                 self.sys.copy(&text);
                 self.clipboard_seen = text;

@@ -2,7 +2,8 @@
 //! for the current user, with a window or silently.
 //!
 //! Command line: /S (silent), /uninstall, /purge (with /uninstall: also delete lists, settings
-//! and sessions), /desktop=yes|no, /downgrade (silent: allow going back to this version).
+//! and sessions), /desktop=yes|no, /downgrade (silent: allow going back to this version),
+//! /launch (silent: open Kuro afterwards, as Kuro's own update does; the old copy if it failed).
 //! Silent mode exits with 1 when it refused or failed; %TEMP%\Kuro-Setup.log says why.
 #![windows_subsystem = "windows"]
 
@@ -25,6 +26,7 @@ pub struct Opts {
     uninstall: bool,
     purge: bool,
     downgrade: bool,
+    launch: bool,
     desktop: Option<bool>,
 }
 
@@ -37,6 +39,7 @@ impl Opts {
                 "/uninstall" => o.uninstall = true,
                 "/purge" => o.purge = true,
                 "/downgrade" => o.downgrade = true,
+                "/launch" => o.launch = true,
                 "/desktop=yes" => o.desktop = Some(true),
                 "/desktop=no" => o.desktop = Some(false),
                 _ => {}
@@ -57,13 +60,20 @@ fn silent(o: &Opts) -> i32 {
             Plan::Downgrade(v) if !o.downgrade => Err(format!("Kuro {v} is newer; /downgrade goes back")),
             _ => engine::install(
                 &st,
-                Choices { desktop: o.desktop.unwrap_or(st.desktop), launch: false },
+                Choices { desktop: o.desktop.unwrap_or(st.desktop), launch: o.launch },
                 &log,
             ),
         }
     };
     if let Err(e) = &r {
         log.add(format!("Failed: {e}"));
+        // Kuro closed itself for this update: it opens again as it was.
+        if o.launch
+            && !o.uninstall
+            && let Some(i) = engine::read_state().installed
+        {
+            engine::launch(&i.dir.join(engine::EXE), &log);
+        }
     }
     i32::from(r.is_err())
 }

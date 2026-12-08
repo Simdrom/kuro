@@ -323,6 +323,7 @@ fn readme() {
     let release = Release {
         version: "0.7.0".into(),
         url: "https://github.com/Simdrom/kuro/releases/tag/v0.7.0".into(),
+        ..Release::default()
     };
     h.state_mut().handle(&ctx, Event::Release(Ok(release)));
     h.state_mut().routes.clear();

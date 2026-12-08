@@ -93,6 +93,8 @@ pub enum Act {
     /// Puts back the change in the toast.
     Undo,
     Url(String),
+    /// Downloads the newer Kuro, installs it and opens it again.
+    InstallUpdate,
     Copy(String),
     Binge(Option<MediaRef>),
     ToggleMute(MediaRef),

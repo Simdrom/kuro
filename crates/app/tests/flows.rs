@@ -575,6 +575,7 @@ fn a_newer_version_is_offered_until_skipped() {
     let release = |v: &str| Release {
         version: v.into(),
         url: format!("https://github.com/Simdrom/kuro/releases/tag/v{v}"),
+        ..Release::default()
     };
     h.state_mut().handle(&ctx, Event::Release(Ok(release("0.0.1"))));
     assert!(h.state().update.is_none(), "an older version is not offered");
@@ -590,6 +591,34 @@ fn a_newer_version_is_offered_until_skipped() {
     assert!(h.state().update.is_none(), "a skipped version stays skipped");
     h.state_mut().handle(&ctx, Event::Release(Ok(release("99.0.1"))));
     assert!(h.state().update.is_some(), "the next one is offered again");
+}
+
+#[test]
+fn an_installed_copy_installs_the_newer_version_itself() {
+    use kuro_api::updates::Release;
+    let mut h = harness();
+    let ctx = h.ctx.clone();
+    let dl = "https://github.com/Simdrom/kuro/releases/download/v99.0.0/";
+    let release = Release {
+        version: "99.0.0".into(),
+        url: "https://github.com/Simdrom/kuro/releases/tag/v99.0.0".into(),
+        setup: format!("{dl}kuro-99.0.0-windows-x64-setup.exe"),
+        sums: format!("{dl}SHA256SUMS"),
+    };
+    h.state_mut().handle(&ctx, Event::Release(Ok(release)));
+    h.state_mut().act(Act::Go(Tab::Settings));
+    h.state_mut().act(Act::Push(Route::Settings(SettingsPage::About)));
+    settle(&mut h);
+    assert!(h.query_by_label("Install now").is_none(), "a copy the setup did not install only downloads");
+    h.state_mut().installable = true;
+    settle(&mut h);
+    click(&mut h, "Install now");
+    assert!(h.state().installing);
+    h.state_mut().handle(&ctx, Event::SetupReady(Err(kuro_api::ApiError::Blocked)));
+    assert!(!h.state().installing);
+    assert!(h.state().install_error.is_some(), "a failed download is explained");
+    settle(&mut h);
+    assert!(h.query_by_label("Install now").is_some(), "and can be tried again");
 }
 
 #[test]
