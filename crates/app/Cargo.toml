@@ -42,7 +42,7 @@ winresource = { version = "0.1", default-features = false }
 
 [dev-dependencies]
 egui_kittest = { version = "0.37", features = ["wgpu", "snapshot", "eframe"] }
-egui = "0.37"
+egui = "0.38"
 tempfile = "3"
 
 [lints]
