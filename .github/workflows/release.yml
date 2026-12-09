@@ -48,7 +48,7 @@ jobs:
           [ "$DRY_RUN" = true ] || [ "$HAS_KEY" = true ] || fail "The RELEASE_DEPLOY_KEY secret is missing"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "## Kuro $version" >> "$GITHUB_STEP_SUMMARY"
-      - uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: git-cliff@2.14.2
           fallback: none
