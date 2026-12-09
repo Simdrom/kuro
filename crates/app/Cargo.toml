@@ -41,7 +41,7 @@ windows-registry = "0.100"
 winresource = { version = "0.1", default-features = false }
 
 [dev-dependencies]
-egui_kittest = { version = "0.37", features = ["wgpu", "snapshot", "eframe"] }
+egui_kittest = { version = "0.38", features = ["wgpu", "snapshot", "eframe"] }
 egui = "0.37"
 tempfile = "3"
 
