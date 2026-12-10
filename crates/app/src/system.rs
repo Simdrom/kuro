@@ -268,7 +268,8 @@ mod windows {
 
     /// Removes the `kuro://` handler when it opens a build folder's copy.
     fn drop_build_link_handler() {
-        let command = CURRENT_USER.open(format!(r"{PROTOCOL}\shell\open\command")).and_then(|k| k.get_string(""));
+        let command =
+            CURRENT_USER.open(format!(r"{PROTOCOL}\shell\open\command")).and_then(|k| k.get_string(""));
         if command.is_ok_and(|c| is_build_output(run_target(&c))) {
             let _ = CURRENT_USER.remove_tree(PROTOCOL);
         }
