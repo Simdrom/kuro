@@ -242,8 +242,42 @@ mod windows {
         e.to_string()
     }
 
+    /// Whether a path is a cargo build (`target\release`, `target\debug`), never an install.
+    pub(super) fn is_build_output(path: &str) -> bool {
+        let parts: Vec<String> =
+            Path::new(path).components().map(|c| c.as_os_str().to_string_lossy().to_lowercase()).collect();
+        parts.windows(2).any(|w| w[0] == "target" && matches!(w[1].as_str(), "release" | "debug"))
+    }
+
+    /// The program the "start with Windows" entry runs, from its command line.
+    pub(super) fn run_target(command: &str) -> &str {
+        let c = command.trim();
+        match c.strip_prefix('"') {
+            Some(rest) => rest.split('"').next().unwrap_or(rest),
+            None => c.split(" --").next().unwrap_or(c),
+        }
+    }
+
+    /// Removes a "start with Windows" entry that points at a build folder.
+    fn drop_build_autostart() {
+        let Ok(key) = CURRENT_USER.create(RUN) else { return };
+        if key.get_string(RUN_VALUE).is_ok_and(|c| is_build_output(run_target(&c))) {
+            let _ = key.remove_value(RUN_VALUE);
+        }
+    }
+
+    /// Removes the `kuro://` handler when it opens a build folder's copy.
+    fn drop_build_link_handler() {
+        let command = CURRENT_USER.open(format!(r"{PROTOCOL}\shell\open\command")).and_then(|k| k.get_string(""));
+        if command.is_ok_and(|c| is_build_output(run_target(&c))) {
+            let _ = CURRENT_USER.remove_tree(PROTOCOL);
+        }
+    }
+
     impl WindowsSystem {
         pub fn new(reply: Reply, dir: PathBuf) -> Self {
+            drop_build_autostart();
+            drop_build_link_handler();
             // Gives toasts the right name.
             if let Ok(k) = CURRENT_USER.create(toast_key()) {
                 let _ = k.set_string("DisplayName", "Kuro");
@@ -354,7 +388,12 @@ mod windows {
         fn set_autostart(&self, on: bool) -> Result<(), String> {
             let key = CURRENT_USER.create(RUN).map_err(err)?;
             if on {
-                key.set_string(RUN_VALUE, format!("\"{}\" --hidden", exe()?)).map_err(err)
+                let exe = exe()?;
+                if is_build_output(&exe) {
+                    // A build in `target` must never start with Windows in place of the installed Kuro.
+                    return Ok(());
+                }
+                key.set_string(RUN_VALUE, format!("\"{exe}\" --hidden")).map_err(err)
             } else {
                 let _ = key.remove_value(RUN_VALUE);
                 Ok(())
@@ -366,11 +405,16 @@ mod windows {
                 let _ = CURRENT_USER.remove_tree(PROTOCOL);
                 return Ok(());
             }
+            let exe = exe()?;
+            if is_build_output(&exe) {
+                // Links must keep opening the installed Kuro, never a build in `target`.
+                return Ok(());
+            }
             let key = CURRENT_USER.create(PROTOCOL).map_err(err)?;
             key.set_string("", "URL:Kuro").map_err(err)?;
             key.set_string("URL Protocol", "").map_err(err)?;
             let cmd = key.create(r"shell\open\command").map_err(err)?;
-            cmd.set_string("", format!("\"{}\" \"%1\"", exe()?)).map_err(err)
+            cmd.set_string("", format!("\"{exe}\" \"%1\"")).map_err(err)
         }
 
         fn set_tray(&mut self, on: bool, icon: &IconData) -> Result<(), String> {
@@ -499,6 +543,16 @@ mod tests {
         assert_eq!(windows::image_ext(b"\x89PNG\r\n\x1a\nrest"), Some("png"));
         assert_eq!(windows::image_ext(&[0xFF, 0xD8, 0xFF, 0xE0]), Some("jpg"));
         assert_eq!(windows::image_ext(b"<html>"), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn build_folders_never_start_with_windows() {
+        let cmd = r#""C:\dev\kuro\target\release\kuro.exe" --hidden"#;
+        assert_eq!(windows::run_target(cmd), r"C:\dev\kuro\target\release\kuro.exe");
+        assert!(windows::is_build_output(windows::run_target(cmd)));
+        assert!(windows::is_build_output(r"C:\dev\kuro\Target\Debug\kuro.exe"));
+        assert!(!windows::is_build_output(r"C:\Users\me\AppData\Local\Programs\Kuro\kuro.exe"));
     }
 
     #[test]
