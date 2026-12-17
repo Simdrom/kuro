@@ -95,7 +95,7 @@ impl Textures {
         }
         match url.filter(|u| !u.is_empty()).and_then(|u| self.get(bg, u)) {
             Some(t) => {
-                let size = t.size_vec2();
+                let size = t.resolution_vec2();
                 let scale = (rect.width() / size.x).max(rect.height() / size.y);
                 let shown = vec2(rect.width() / (size.x * scale), rect.height() / (size.y * scale));
                 let uv = Rect::from_center_size(pos2(0.5, 0.5), shown);
@@ -118,8 +118,8 @@ impl Textures {
 /// The colour that stands out in `image`: an average where vivid pixels count most.
 fn main_color(image: &ColorImage) -> Option<Color32> {
     let (mut sum, mut weight) = ([0.0f32; 3], 0.0f32);
-    let step = (image.pixels.len() / 4096).max(1);
-    for c in image.pixels.iter().step_by(step) {
+    let step = (image.pixels().len() / 4096).max(1);
+    for c in image.pixels().iter().step_by(step) {
         let [r, g, b] = [c.r(), c.g(), c.b()].map(f32::from);
         let (max, min) = (r.max(g).max(b), r.min(g).min(b));
         if max < 30.0 {
@@ -131,7 +131,7 @@ fn main_color(image: &ColorImage) -> Option<Color32> {
         sum = [sum[0] + r * w, sum[1] + g * w, sum[2] + b * w];
         weight += w;
     }
-    let samples = image.pixels.len().div_ceil(step) as f32;
+    let samples = image.pixels().len().div_ceil(step) as f32;
     if weight < samples * 0.02 {
         return None;
     }
