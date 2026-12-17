@@ -83,7 +83,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         ui.vertical_centered(|ui| widgets::dim(ui, &p, tf("{} titles", &[&count])));
     };
     let layout = app.s.list_layout;
-    rows::show(app, ui, "ownlists", &items, layout, Style::Mine { show_status: true }, foot);
+    rows::show(app, ui, "ownlists", &items, layout, Style::Mine { show_status: true }, None, foot);
 }
 
 /// The name of a new list, or the new name of one.

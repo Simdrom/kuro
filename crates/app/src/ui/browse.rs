@@ -51,7 +51,7 @@ fn feed(app: &mut App, ui: &mut Ui, id: &str, f: &Feed, list: &[Item]) -> bool {
         }
     };
     let layout = app.s.browse_layout;
-    let near = rows::show(app, ui, id, list, layout, Style::Browse, foot);
+    let near = rows::show(app, ui, id, list, layout, Style::Browse, None, foot);
     retry || (near && f.more && !f.loading && f.error.is_none())
 }
 

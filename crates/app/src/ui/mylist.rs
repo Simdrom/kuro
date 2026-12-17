@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use eframe::egui::{self, Align2, CursorIcon, Role, Sense, Ui, WidgetInfo, pos2, vec2};
 use kuro_core::list::{self, Filter, SortKey};
-use kuro_core::{Format, ListEntry, ListStatus, MediaKind, Service};
+use kuro_core::{Format, ListEntry, ListStatus, MediaKind, ReleaseStatus, Service};
 
 use super::rows::{self, Item, Style};
 use crate::app::{Act, App, ListCache, Route, SettingsPage, Tab};
@@ -91,6 +91,8 @@ pub fn show(app: &mut App, ui: &mut Ui, kind: MediaKind) {
         filter.status = None;
     }
     let style = Style::Mine { show_status: filter.status.is_none() };
+    // Where the list of a status has titles that are not out yet, they go last.
+    let apart = matches!(filter.status, Some(ListStatus::Current | ListStatus::Planning));
     let items = rows_of(app, kind, filter);
     if items.is_empty() {
         widgets::empty(ui, &p, icons::STACK, t("Nothing here"));
@@ -103,7 +105,9 @@ pub fn show(app: &mut App, ui: &mut Ui, kind: MediaKind) {
         ui.vertical_centered(|ui| widgets::dim(ui, &p, tf("{} titles", &[&count])));
     };
     let layout = app.s.list_layout;
-    rows::show(app, ui, &format!("mylist{k}"), &items, layout, style, foot);
+    let split = apart.then(|| items.iter().take_while(|i| !unreleased(i)).count());
+    let split = split.map(|at| (at, t("Not yet released")));
+    rows::show(app, ui, &format!("mylist{k}"), &items, layout, style, split, foot);
 }
 
 fn rows_of(app: &mut App, kind: MediaKind, filter: Filter) -> Rc<Vec<Item>> {
@@ -116,6 +120,10 @@ fn rows_of(app: &mut App, kind: MediaKind, filter: Filter) -> Rc<Vec<Item>> {
     let found: Vec<&Rc<ListEntry>> = app.library(kind).iter().filter(|e| key.1.accepts(e)).collect();
     let mut sorted: Vec<&ListEntry> = found.iter().map(|e| &***e).collect();
     list::sort(&mut sorted, key.2, key.3, key.4);
+    if matches!(key.1.status, Some(ListStatus::Current | ListStatus::Planning)) {
+        // Stable: each group keeps the chosen order.
+        sorted.sort_by_key(|e| e.media.release == ReleaseStatus::NotYetReleased);
+    }
     let by_ptr: HashMap<*const ListEntry, &Rc<ListEntry>> =
         found.iter().map(|e| (Rc::as_ptr(e), *e)).collect();
     let items: Vec<Item> = sorted
@@ -128,14 +136,47 @@ fn rows_of(app: &mut App, kind: MediaKind, filter: Filter) -> Rc<Vec<Item>> {
     items
 }
 
-/// Status, name and number of titles.
-fn counts(app: &App, kind: MediaKind) -> Vec<(Option<ListStatus>, &'static str, usize)> {
+fn unreleased(i: &Item) -> bool {
+    i.media.release == ReleaseStatus::NotYetReleased
+}
+
+/// What a chip selects: every title, one list status, or Kuro's own
+/// "not out yet" state, which cuts across the statuses.
+#[derive(Clone, Copy, PartialEq)]
+enum Chip {
+    All,
+    Status(ListStatus),
+    Unreleased,
+}
+
+impl Chip {
+    fn of(f: &Filter) -> Self {
+        match (f.unreleased, f.status) {
+            (true, _) => Self::Unreleased,
+            (false, Some(s)) => Self::Status(s),
+            (false, None) => Self::All,
+        }
+    }
+
+    fn select(self, f: &mut Filter) {
+        (f.status, f.unreleased) = match self {
+            Self::All => (None, false),
+            Self::Status(s) => (Some(s), false),
+            Self::Unreleased => (None, true),
+        };
+    }
+}
+
+/// Chip, name and number of titles.
+fn counts(app: &App, kind: MediaKind) -> Vec<(Chip, &'static str, usize)> {
     let list = app.library(kind);
-    let mut out = vec![(None, t("All"), list.len())];
+    let mut out = vec![(Chip::All, t("All"), list.len())];
     for s in ListStatus::ALL {
         let n = list.iter().filter(|e| e.status == s).count();
-        out.push((Some(s), format::status(s, kind), n));
+        out.push((Chip::Status(s), format::status(s, kind), n));
     }
+    let n = list.iter().filter(|e| e.media.release == ReleaseStatus::NotYetReleased).count();
+    out.push((Chip::Unreleased, t("Not yet released"), n));
     out
 }
 
@@ -143,13 +184,13 @@ fn counts(app: &App, kind: MediaKind) -> Vec<(Option<ListStatus>, &'static str, 
 fn statuses(app: &mut App, ui: &mut Ui, kind: MediaKind) {
     let p = app.p;
     let k = slot(kind);
-    let current = app.lists[k].filter.status;
+    let current = Chip::of(&app.lists[k].filter);
     let chips: Vec<_> = counts(app, kind)
         .into_iter()
         .map(|(s, name, n)| {
             let g = widgets::galley(ui, name, theme::semibold(13.0), p.text, 999.0, 1);
             let c = widgets::galley(ui, &n.to_string(), theme::regular(12.5), p.dim, 999.0, 1);
-            let w = g.size().x + c.size().x + if s.is_some() { 50.0 } else { 32.0 };
+            let w = g.size().x + c.size().x + if s == Chip::All { 32.0 } else { 50.0 };
             (s, name, n, g, c, w)
         })
         .collect();
@@ -177,17 +218,22 @@ fn statuses(app: &mut App, ui: &mut Ui, kind: MediaKind) {
                 ui.painter().rect_stroke(rect, p.round(9), st, egui::StrokeKind::Inside);
             }
             let mut x = rect.left() + 12.0;
-            if let Some(s) = s {
+            let mark = match s {
+                Chip::All => None,
+                Chip::Status(s) => Some((format::status_icon(s), p.status(s))),
+                Chip::Unreleased => Some((icons::CLOCK, p.yellow)),
+            };
+            if let Some((icon, color)) = mark {
                 let font = theme::icon_fill(14.0);
                 let at = pos2(x + 6.0, rect.center().y);
-                ui.painter().text(at, Align2::CENTER_CENTER, format::status_icon(s), font, p.status(s));
+                ui.painter().text(at, Align2::CENTER_CENTER, icon, font, color);
                 x += 18.0;
             }
             let gw = g.size().x;
             ui.painter().galley(pos2(x, rect.center().y - g.size().y / 2.0), g, p.text);
             ui.painter().galley(pos2(x + gw + 8.0, rect.center().y - c.size().y / 2.0), c, p.dim);
             if r.on_hover_cursor(CursorIcon::PointingHand).clicked() {
-                app.lists[k].filter.status = s;
+                s.select(&mut app.lists[k].filter);
             }
         }
     });
@@ -196,15 +242,18 @@ fn statuses(app: &mut App, ui: &mut Ui, kind: MediaKind) {
 fn status_menu(app: &mut App, ui: &mut Ui, kind: MediaKind) {
     let p = app.p;
     let k = slot(kind);
-    let current = app.lists[k].filter.status;
-    let label = current.map_or(t("All"), |s| format::status(s, kind));
-    let icon = current.map_or(icons::LIST_BULLETS, format::status_icon);
+    let current = Chip::of(&app.lists[k].filter);
+    let (icon, label) = match current {
+        Chip::All => (icons::LIST_BULLETS, t("All")),
+        Chip::Status(s) => (format::status_icon(s), format::status(s, kind)),
+        Chip::Unreleased => (icons::CLOCK, t("Not yet released")),
+    };
     let r = widgets::button(ui, &p, icon, label, false);
     egui::Popup::menu(&r).show(|ui| {
         ui.set_min_width(190.0);
         for (s, name, n) in counts(app, kind) {
             if ui.selectable_label(current == s, format!("{name}  ({n})")).clicked() {
-                app.lists[k].filter.status = s;
+                s.select(&mut app.lists[k].filter);
                 ui.close();
             }
         }
