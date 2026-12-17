@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{Format, ListEntry, ListStatus, TitleLanguage};
+use crate::model::{Format, ListEntry, ListStatus, ReleaseStatus, TitleLanguage};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -36,6 +36,8 @@ impl SortKey {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Filter {
     pub status: Option<ListStatus>,
+    /// Kuro's own state: whatever has not come out yet, in any list status.
+    pub unreleased: bool,
     pub format: Option<Format>,
     pub genre: Option<String>,
     /// One of the user's own lists or tags.
@@ -47,6 +49,7 @@ pub struct Filter {
 impl Filter {
     pub fn accepts(&self, e: &ListEntry) -> bool {
         self.status.is_none_or(|s| s == e.status)
+            && (!self.unreleased || e.media.release == ReleaseStatus::NotYetReleased)
             && self.format.is_none_or(|f| f == e.media.format)
             && self.genre.as_ref().is_none_or(|g| e.media.genres.contains(g))
             && self
@@ -130,5 +133,15 @@ mod tests {
         assert!(Filter { query: " SOUSOU ".into(), ..Filter::default() }.accepts(&e));
         assert!(!Filter { hide_adult: true, ..Filter::default() }.accepts(&e));
         assert!(!Filter { status: Some(ListStatus::Dropped), ..Filter::default() }.accepts(&e));
+    }
+
+    #[test]
+    fn unreleased_state_ignores_the_list_status() {
+        let mut e = entry("a", 0, None);
+        let only = Filter { unreleased: true, ..Filter::default() };
+        assert!(!only.accepts(&e));
+        e.media.release = ReleaseStatus::NotYetReleased;
+        e.status = ListStatus::Dropped;
+        assert!(only.accepts(&e));
     }
 }

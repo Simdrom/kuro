@@ -122,6 +122,17 @@ fn a11y_name(app: &App, item: &Item) -> String {
 
 // Grid
 
+/// A thin line with a caption, between two groups of titles.
+fn divider(ui: &Ui, p: &theme::Palette, x: f32, width: f32, y: f32, label: &str) {
+    let g = widgets::galley(ui, label, theme::semibold(13.0), p.dim, width, 1);
+    let mid = y;
+    let left = x + 4.0;
+    ui.painter().galley(pos2(left, mid - g.size().y / 2.0), g.clone(), p.dim);
+    let from = left + g.size().x + 12.0;
+    let stroke = Stroke::new(1.0, p.line);
+    ui.painter().line_segment([pos2(from, mid), pos2(x + width, mid)], stroke);
+}
+
 /// Columns of at least `min` points that fill `avail`, and their width.
 pub fn columns(avail: f32, min: f32, gap: f32) -> (usize, f32) {
     let n = ((avail + gap) / (min + gap)).floor().max(1.0);
@@ -142,7 +153,12 @@ struct Grid<'a> {
     count: usize,
     min: f32,
     gap: f32,
+    /// First title of a second group, set apart by a labelled line.
+    split: Option<(usize, &'a str)>,
 }
+
+/// Room taken by the line between the two groups.
+const DIVIDER: f32 = 44.0;
 
 impl Grid<'_> {
     fn show(
@@ -157,30 +173,61 @@ impl Grid<'_> {
         let (cols, w) = columns(avail, self.min, self.gap);
         let h = height(w);
         let step = h + self.gap;
+        let split = self.split.map(|(at, _)| at).filter(|at| (1..self.count).contains(at));
         let rows = self.count.div_ceil(cols);
+        // Where the second group starts, and its first title.
+        let (second_y, second_i) = match split {
+            Some(at) => (at.div_ceil(cols) as f32 * step + DIVIDER, at),
+            None => (f32::INFINITY, self.count),
+        };
+        let y_of = |i: usize| {
+            if i < second_i {
+                (i / cols) as f32 * step
+            } else {
+                second_y + ((i - second_i) / cols) as f32 * step
+            }
+        };
+        let index_at = |y: f32| {
+            if y < second_y {
+                (((y / step).floor().max(0.0) as usize) * cols).min(second_i)
+            } else {
+                second_i + ((y - second_y) / step).floor().max(0.0) as usize * cols
+            }
+        };
+        let total = match split {
+            Some(_) => second_y + (self.count - second_i).div_ceil(cols) as f32 * step,
+            None => rows as f32 * step,
+        };
         let key = egui::Id::unique(("grid-anchor", self.id));
         let mut area = egui::ScrollArea::vertical().id_salt(self.id).auto_shrink([false, false]);
         if let Some(a) = ui.data(|d| d.get_temp::<Anchor>(key))
             && (a.cols != cols || (a.step - step).abs() > 0.5)
         {
-            area = area.vertical_scroll_offset((a.first / cols) as f32 * step);
+            area = area.vertical_scroll_offset(y_of(a.first.min(self.count.saturating_sub(1))));
         }
         let out = area.show_viewport(ui, |ui, view| {
             let origin = ui.max_rect().min;
-            let first = (view.min.y / step).floor().max(0.0) as usize;
-            let last = ((view.max.y / step).ceil().max(0.0) as usize).min(rows);
-            for i in (first * cols).min(self.count)..(last * cols).min(self.count) {
-                let at = origin + vec2((i % cols) as f32 * (w + self.gap), (i / cols) as f32 * step);
+            let first = index_at(view.min.y).min(self.count);
+            let last = (index_at(view.max.y) + cols).min(self.count);
+            for i in first..last {
+                let at = origin
+                    + vec2(
+                        ((i - if i < second_i { 0 } else { second_i }) % cols) as f32 * (w + self.gap),
+                        y_of(i),
+                    );
                 cell(app, ui, Rect::from_min_size(at, vec2(w, h)), i);
             }
-            let body = Rect::from_min_size(origin, vec2(avail, rows as f32 * step));
+            let body = Rect::from_min_size(origin, vec2(avail, total));
             ui.allocate_rect(body, Sense::hover());
+            if let Some((_, label)) = self.split.filter(|_| split.is_some()) {
+                let y = origin.y + second_y - DIVIDER / 2.0 - self.gap / 2.0;
+                divider(ui, &app.p, origin.x, avail, y, label);
+            }
             footer(app, ui);
             ui.add_space(16.0);
         });
         let offset = out.state.clamped_offset().y;
-        let anchor =
-            Anchor { cols, step, first: ((offset + self.gap) / step).floor().max(0.0) as usize * cols };
+        let anchor = Anchor { cols, step, first: index_at(offset + self.gap) };
         ui.data_mut(|d| d.insert_temp(key, anchor));
         out.content_size.y - offset - out.inner_rect.height() < out.inner_rect.height().max(step * 2.0)
     }
@@ -188,6 +235,7 @@ impl Grid<'_> {
 
 /// Draws `items` in the chosen layout. Returns true when the end is near, so
 /// more can be loaded.
+#[allow(clippy::too_many_arguments)]
 pub fn show(
     app: &mut App,
     ui: &mut Ui,
@@ -195,27 +243,28 @@ pub fn show(
     items: &[Item],
     layout: ListLayout,
     style: Style,
+    split: Option<(usize, &str)>,
     footer: impl FnOnce(&mut App, &mut Ui),
 ) -> bool {
     let count = items.len();
     let gap = app.p.space(GAP);
     let row_h = table_row_height(&app.p);
     match (layout, style) {
-        (ListLayout::Posters, _) => Grid { id, count, min: app.s.poster_width, gap }.show(
+        (ListLayout::Posters, _) => Grid { id, count, min: app.s.poster_width, gap, split }.show(
             app,
             ui,
             |w| w * 1.45 + 40.0,
             |app, ui, rect, i| tile(app, ui, rect, &items[i], style),
             footer,
         ),
-        (ListLayout::Cards, Style::Mine { show_status }) => Grid { id, count, min: 310.0, gap }.show(
+        (ListLayout::Cards, Style::Mine { show_status }) => Grid { id, count, min: 310.0, gap, split }.show(
             app,
             ui,
             |_| 164.0,
             |app, ui, rect, i| card(app, ui, rect, &items[i], show_status),
             footer,
         ),
-        (ListLayout::Cards, Style::Browse) => Grid { id, count, min: 320.0, gap }.show(
+        (ListLayout::Cards, Style::Browse) => Grid { id, count, min: 320.0, gap, split }.show(
             app,
             ui,
             |w| if w < 360.0 { 190.0 } else { 204.0 },
@@ -228,7 +277,7 @@ pub fn show(
             let kind = items.first().map_or(MediaKind::Anime, |i| i.media.kind);
             let cols = table_columns(avail, style, kind, ranked);
             table_header(app, ui, avail, &cols, matches!(style, Style::Mine { .. }));
-            Grid { id, count, min: f32::INFINITY, gap: 0.0 }.show(
+            Grid { id, count, min: f32::INFINITY, gap: 0.0, split }.show(
                 app,
                 ui,
                 move |_| row_h,
