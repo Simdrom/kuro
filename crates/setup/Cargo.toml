@@ -16,7 +16,7 @@ path = "src/main.rs"
 kuro-core = { path = "../core" }
 kuro-api = { path = "../api" }
 directories = "6"
-eframe = { version = "0.37", default-features = false, features = ["accesskit", "default_fonts", "system_fonts", "wgpu"] }
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "system_fonts", "wgpu"] }
 miniz_oxide = "0.9"
 sys-locale = "0.3"
 

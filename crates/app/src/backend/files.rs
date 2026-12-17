@@ -213,10 +213,10 @@ mod tests {
         });
         noisy.write_to(&mut buf, image::ImageFormat::Png).unwrap();
         let (image, smaller) = decode_image(buf.get_ref()).unwrap();
-        assert!(image.size[0] <= 640);
+        assert!(image.resolution()[0] <= 640);
         // The smaller copy decodes to the same size and is not scaled again.
         let (again, none) = decode_image(&smaller.unwrap()).unwrap();
-        assert_eq!(again.size, image.size);
+        assert_eq!(again.resolution(), image.resolution());
         assert!(none.is_none());
     }
 
