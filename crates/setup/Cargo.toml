@@ -3,7 +3,9 @@ name = "kuro-setup"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
 description = "Installs, updates and uninstalls Kuro"
 
 # The program goes inside at build time: KURO_PAYLOAD is the folder with kuro.exe and
@@ -13,8 +15,8 @@ name = "kuro-setup"
 path = "src/main.rs"
 
 [dependencies]
-kuro-core = { path = "../core" }
-kuro-api = { path = "../api" }
+kuro-core.workspace = true
+kuro-api.workspace = true
 directories = "6"
 eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "system_fonts", "wgpu"] }
 miniz_oxide = "0.9"

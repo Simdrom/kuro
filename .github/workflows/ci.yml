@@ -160,7 +160,7 @@ jobs:
             cargo about generate --locked --fail -o out/THIRD-PARTY-LICENSES.html about.hbs 2>&1
             "exit=$LASTEXITCODE"
           }
-          cargo build --release --locked -p kuro
+          cargo build --release --locked -p kuro-anime
           $built = $LASTEXITCODE
           $output = @(Receive-Job $about -Wait)
           $output | Select-Object -SkipLast 1 | Out-Host

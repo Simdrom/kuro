@@ -2,6 +2,7 @@ name: Release
 
 # Publishes develop: main is fast-forwarded to it and tagged with the version in
 # Cargo.toml, the executable is published, and develop moves to the next minor version.
+# Optionally the crates go to crates.io too (see "Publishing to crates.io" in the README).
 
 on:
   workflow_dispatch:
@@ -10,6 +11,10 @@ on:
         description: Build and package everything, publish nothing
         type: boolean
         default: true
+      publish_crates:
+        description: Also publish the crates to crates.io (with dry run on, only checks that they can be)
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -192,6 +197,36 @@ jobs:
           gh release upload "$TAG" dist/* --clobber
           gh release edit "$TAG" --draft=false --latest
 
+  # Trusted Publishing: crates.io trusts this workflow and environment, so no token is stored.
+  # It goes after the release, so the tag and the files are out before the crates; a dry run
+  # packages them and publishes nothing.
+  crates:
+    name: crates.io
+    if: ${{ always() && inputs.publish_crates && needs.package.result == 'success' && (inputs.dry_run || needs.publish.result == 'success') }}
+    needs: [prepare, package, publish]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dry run
+        if: ${{ inputs.dry_run }}
+        run: cargo publish --workspace --locked --dry-run
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        if: ${{ !inputs.dry_run }}
+        id: auth
+      # Dependencies first, which cargo works out; kuro-setup is publish = false.
+      - name: Publish
+        if: ${{ !inputs.dry_run }}
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --workspace --locked
+
   next:
     name: Next version on develop
     needs: [prepare, publish]
@@ -216,6 +251,8 @@ jobs:
           IFS=. read -r major minor _ <<< "$VERSION"
           next="$major.$((minor + 1)).0"
           sed -i "s/^version = \"$VERSION\"$/version = \"$next\"/" Cargo.toml
+          # The version the published crates ask of each other.
+          sed -i "s/version = \"=$VERSION\"/version = \"=$next\"/" Cargo.toml
           # An empty section for the next version, filled as changes land; CI checks it is there.
           awk -v next_version="$next" '!done && /^\[/ { print "[" next_version "]"; print ""; done = 1 } { print }' \
             crates/setup/whats-new.txt > "$RUNNER_TEMP/whats-new.txt"
