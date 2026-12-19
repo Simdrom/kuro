@@ -131,6 +131,15 @@ impl Palette {
             p.dim = blend(p.dim, p.text, 0.45);
             p.faint = p.dim;
             p.line = blend(p.line, p.text, 0.3);
+            // Colours that carry words (a broken link, a warning) reach the same 7:1 as the dim text.
+            let (bg, card, text) = (p.bg, p.card, p.text);
+            let strong = |c: Color32| {
+                (0..=20)
+                    .map(|i| blend(c, text, i as f32 * 0.05))
+                    .find(|x| contrast(*x, bg) >= 7.0 && contrast(*x, card) >= 7.0)
+                    .unwrap_or(text)
+            };
+            (p.red, p.orange, p.green) = (strong(p.red), strong(p.orange), strong(p.green));
         }
         p
     }
@@ -397,6 +406,30 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_text_of_the_reader_is_readable_in_every_theme_and_in_high_contrast() {
+        // "Broken link" (red) and the path of a missing book (faint) sit on the page background
+        // and on cards; the page placeholder text is dim on `raised`.
+        for theme in [Theme::Light, Theme::Dark, Theme::Black] {
+            for high in [false, true] {
+                let s = Settings { theme, tint: Tint::Blue, high_contrast: high, ..Settings::default() };
+                for dark in [false, true] {
+                    let p = Palette::from_settings(&s, dark, None);
+                    for bg in [p.bg, p.card] {
+                        let need = if high { 7.0 } else { 4.5 };
+                        for (name, c) in [("red", p.red), ("faint", p.faint), ("dim", p.dim)] {
+                            let got = contrast(c, bg);
+                            assert!(
+                                got >= need,
+                                "{name} {theme:?} high={high} dark={dark}: {got:.2} < {need}"
+                            );
+                        }
+                    }
+                    assert!(contrast(p.dim, p.raised) >= 4.5, "{theme:?} high={high} dark={dark}");
+                }
+            }
+        }
+    }
     #[test]
     fn any_accent_or_cover_colour_is_made_readable() {
         let s = |theme, high_contrast| Settings {
