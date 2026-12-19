@@ -4,6 +4,7 @@ A week without an episode: episode {} airs {}|Una semana sin episodio: el episod
 About|Acerca de|À propos|Über|Informazioni|Om|정보
 About the same as you|Más o menos como tú|À peu près comme toi|Etwa wie du|Più o meno come te|Omtrent som deg|나와 비슷함
 Accounts|Cuentas|Comptes|Konten|Account|Kontoer|계정
+Actual size|Tamaño real|Taille réelle|Originalgröße|Dimensione reale|Faktisk størrelse|실제 크기
 Adaptation|Adaptación|Adaptation|Adaption|Adattamento|Adaptasjon|각색
 Add a client ID in Settings › Accounts to use this service.|Añade un ID de cliente en Ajustes › Cuentas para usar este servicio.|Ajoute un ID client dans Réglages › Comptes pour utiliser ce service.|Füge unter Einstellungen › Konten eine Client-ID hinzu, um diesen Dienst zu nutzen.|Aggiungi un ID client in Impostazioni › Account per usare questo servizio.|Legg til en klient-ID i Innstillinger › Kontoer for å bruke tjenesten.|이 서비스를 사용하려면 설정 › 계정에서 클라이언트 ID를 추가하세요.
 Add one|Sumar uno|Ajouter un|Eins hinzufügen|Aggiungi uno|Legg til én|하나 추가
@@ -79,6 +80,7 @@ Confetti when I complete a title|Confeti al completar un título|Confettis quand
 Contains|Contiene|Contient|Enthält|Contiene|Inneholder|포함
 Continue only if this is your account.|Continúa solo si esta es tu cuenta.|Continue seulement si c’est ton compte.|Fahre nur fort, wenn das dein Konto ist.|Continua solo se questo è il tuo account.|Fortsett bare hvis dette er kontoen din.|본인 계정인 경우에만 계속하세요.
 Continuing|Continúan|Suites|Fortlaufend|In corso|Fortsetter|계속 방영
+Continuous|Continuo|Continu|Fortlaufend|Continuo|Sammenhengende|연속
 Copied links open when you return to this window. Other clipboard content is ignored.|Los enlaces copiados se abren al volver a esta ventana. El resto del portapapeles se ignora.|Les liens copiés s’ouvrent quand tu reviens à cette fenêtre. Le reste du presse-papiers est ignoré.|Kopierte Links öffnen sich, wenn du zu diesem Fenster zurückkehrst. Alles andere in der Zwischenablage wird ignoriert.|I link copiati si aprono quando torni a questa finestra. Il resto degli appunti viene ignorato.|Kopierte lenker åpnes når du går tilbake til vinduet. Annet innhold på utklippstavlen ignoreres.|이 창으로 돌아오면 복사한 링크가 열립니다. 다른 클립보드 내용은 무시합니다.
 Copies to keep|Copias que conservar|Copies à garder|Aufbewahrte Kopien|Copie da conservare|Kopier som beholdes|보관할 사본 수
 Copy|Copiar|Copier|Kopieren|Copia|Kopier|복사
@@ -95,6 +97,8 @@ Custom lists|Listas personalizadas|Listes personnalisées|Eigene Listen|Liste pe
 Dark|Oscuro|Sombre|Dunkel|Scuro|Mørk|다크
 Data source|Fuente de datos|Source de données|Datenquelle|Origine dei dati|Datakilde|데이터 출처
 Date started|Fecha de inicio|Date de début|Startdatum|Data di inizio|Startdato|시작한 날짜
+Default page fit|Ajuste de página predeterminado|Ajustement de page par défaut|Standard-Seitenanpassung|Adattamento pagina predefinito|Standard sidetilpasning|기본 페이지 맞춤
+Default reading mode|Modo de lectura predeterminado|Mode de lecture par défaut|Standard-Lesemodus|Modalità di lettura predefinita|Standard lesemodus|기본 읽기 모드
 Del|Supr|Suppr|Entf|Canc|Del|Del
 Delay after airing|Retraso tras la emisión|Délai après la diffusion|Verzögerung nach Ausstrahlung|Ritardo dopo la trasmissione|Forsinkelse etter sending|방영 후 지연
 Delayed|Retrasado|Reporté|Verschoben|Rinviato|Utsatt|연기됨
@@ -117,6 +121,9 @@ Every week|Cada semana|Chaque semaine|Jede Woche|Ogni settimana|Hver uke|매주
 Every {} hours|Cada {} horas|Toutes les {} heures|Alle {} Stunden|Ogni {} ore|Hver {}. time|{}시간마다
 Export & import|Exportar e importar|Exporter et importer|Exportieren & Importieren|Esporta e importa|Eksporter og importer|내보내기 및 가져오기
 Finished rather than dropped|Terminados en vez de abandonados|Terminés plutôt qu’abandonnés|Beendet statt abgebrochen|Finiti invece che abbandonati|Fullført i stedet for droppet|중단하지 않고 끝낸 비율
+Fit to height|Ajustar al alto|Adapter à la hauteur|An Höhe anpassen|Adatta all’altezza|Tilpass til høyden|높이에 맞춤
+Fit to width|Ajustar al ancho|Adapter à la largeur|An Breite anpassen|Adatta alla larghezza|Tilpass til bredden|너비에 맞춤
+Fit to window|Ajustar a la ventana|Adapter à la fenêtre|An Fenster anpassen|Adatta alla finestra|Tilpass til vinduet|창에 맞춤
 Folder|Carpeta|Dossier|Ordner|Cartella|Mappe|폴더
 Google Calendar|Google Calendar|Google Agenda|Google Kalender|Google Calendar|Google Kalender|Google 캘린더
 Google Calendar could not be updated: {}|No se ha podido actualizar Google Calendar: {}|Google Agenda n’a pas pu être mis à jour : {}|Google Kalender konnte nicht aktualisiert werden: {}|Impossibile aggiornare Google Calendar: {}|Google Kalender kunne ikke oppdateres: {}|Google 캘린더를 업데이트하지 못했습니다: {}
@@ -130,8 +137,10 @@ Kuro asks GitHub about once a day whether a newer version is out. Nothing about 
 Kuro closes, updates and opens again by itself.|Kuro se cierra, se actualiza y se vuelve a abrir sola.|Kuro se ferme, se met à jour et se rouvre toute seule.|Kuro schließt sich, aktualisiert sich und öffnet sich von selbst wieder.|Kuro si chiude, si aggiorna e si riapre da sola.|Kuro lukkes, oppdateres og åpnes igjen av seg selv.|Kuro가 닫히고 업데이트된 뒤 자동으로 다시 열립니다.
 Kuro {} is available|Kuro {} está disponible|Kuro {} est disponible|Kuro {} ist verfügbar|Kuro {} è disponibile|Kuro {} er tilgjengelig|Kuro {}을(를) 사용할 수 있습니다
 Last backup: {}|Última copia: {}|Dernière sauvegarde : {}|Letzte Sicherung: {}|Ultimo backup: {}|Siste sikkerhetskopi: {}|마지막 백업: {}
+Left to right|De izquierda a derecha|De gauche à droite|Von links nach rechts|Da sinistra a destra|Fra venstre til høyre|왼쪽에서 오른쪽
 Links that change your list are off. Turn them on in Settings › Widget & automation.|Los enlaces que cambian tu lista están desactivados. Actívalos en Ajustes › Widget y automatización.|Les liens qui modifient ta liste sont désactivés. Active-les dans Réglages › Widget et automatisation.|Links, die deine Liste ändern, sind aus. Schalte sie unter Einstellungen › Widget & Automatisierung ein.|I link che modificano la tua lista sono disattivati. Attivali in Impostazioni › Widget e automazione.|Lenker som endrer listen din er av. Slå dem på i Innstillinger › Widget og automatisering.|목록을 바꾸는 링크가 꺼져 있습니다. 설정 › 위젯 및 자동화에서 켜세요.
 Lists & titles|Listas y títulos|Listes et titres|Listen & Titel|Liste e titoli|Lister og titler|목록 및 작품
+Local comics|Cómics locales|Bandes dessinées locales|Lokale Comics|Fumetti locali|Lokale tegneserier|로컬 만화
 Loved by {}, not in your list|Le encantó a {}, no está en tu lista|Adoré par {}, absent de ta liste|{} liebt es, nicht in deiner Liste|Amato da {}, non nella tua lista|Elsket av {}, ikke i listen din|{} 님이 좋아했지만 내 목록에 없는 작품
 Median score|Nota mediana|Note médiane|Median-Wertung|Voto mediano|Mediankarakter|중앙값 점수
 More statistics|Más estadísticas|Plus de statistiques|Mehr Statistik|Altre statistiche|Mer statistikk|통계 더 보기
@@ -149,8 +158,13 @@ Nothing to count yet|Aún no hay nada que contar|Rien à compter pour l’instan
 On a break: episode {} airs {}|En pausa: el episodio {} se emite el {}|En pause : l’épisode {} sort le {}|Pause: Folge {} läuft am {}|In pausa: l’episodio {} va in onda il {}|Pause: episode {} sendes {}|휴방 중: {}화는 {}에 방영됩니다
 Open the menu of the selected title|Abrir el menú del título seleccionado|Ouvrir le menu du titre sélectionné|Menü des ausgewählten Titels öffnen|Apri il menu del titolo selezionato|Åpne menyen for den valgte tittelen|선택한 작품의 메뉴 열기
 Overview|Resumen|Vue d’ensemble|Überblick|Panoramica|Oversikt|개요
+Page fit|Ajuste de página|Ajustement de la page|Seitenanpassung|Adattamento della pagina|Sidetilpasning|페이지 맞춤
+Reader|Lector|Lecteur|Reader|Lettore|Leser|리더
+Reading mode|Modo de lectura|Mode de lecture|Lesemodus|Modalità di lettura|Lesemodus|읽기 모드
 Reminders|Recordatorios|Rappels|Erinnerungen|Promemoria|Påminnelser|리마인더
 Reminders are notifications: turn notifications on to get them.|Los recordatorios son notificaciones: activa las notificaciones para recibirlos.|Les rappels sont des notifications : active les notifications pour les recevoir.|Erinnerungen sind Benachrichtigungen: Schalte Benachrichtigungen ein, um sie zu erhalten.|I promemoria sono notifiche: attiva le notifiche per riceverli.|Påminnelser er varsler: slå på varsler for å få dem.|리마인더는 알림입니다. 받으려면 알림을 켜세요.
+Reset zoom|Restablecer zoom|Réinitialiser le zoom|Zoom zurücksetzen|Reimposta zoom|Tilbakestill zoom|확대/축소 초기화
+Right to left|De derecha a izquierda|De droite à gauche|Von rechts nach links|Da destra a sinistra|Fra høyre til venstre|오른쪽에서 왼쪽
 Right-click always opens the full menu. Dragging a row sideways also works on touch screens.|El clic derecho siempre abre el menú completo. Arrastrar una fila de lado también funciona en pantallas táctiles.|Le clic droit ouvre toujours le menu complet. Faire glisser une ligne sur le côté marche aussi sur les écrans tactiles.|Rechtsklick öffnet immer das ganze Menü. Eine Zeile zur Seite ziehen geht auch auf Touchscreens.|Il clic destro apre sempre il menu completo. Trascinare una riga di lato funziona anche sugli schermi touch.|Høyreklikk åpner alltid hele menyen. Å dra en rad sidelengs fungerer også på berøringsskjermer.|오른쪽 클릭하면 항상 전체 메뉴가 열립니다. 행을 옆으로 드래그하는 것은 터치스크린에서도 됩니다.
 Drag left|Arrastrar a la izquierda|Glisser à gauche|Nach links ziehen|Trascina a sinistra|Dra til venstre|왼쪽으로 드래그
 Drag right|Arrastrar a la derecha|Glisser à droite|Nach rechts ziehen|Trascina a destra|Dra til høyre|오른쪽으로 드래그
@@ -470,6 +484,8 @@ Your list stays on this computer until you sign in. Nothing is shared with anyon
 Your progress, score and notes for “{}” will be deleted.|Se borrarán tu progreso, nota y comentarios de «{}».|Ta progression, ta note et tes commentaires pour « {} » seront supprimés.|Dein Fortschritt, deine Wertung und deine Notizen zu „{}“ werden gelöscht.|Progressi, voto e note di “{}” verranno eliminati.|Fremdrift, score og notater for «{}» slettes.|“{}”의 진행, 점수, 메모가 삭제됩니다.
 Your session has expired. Sign in again.|Tu sesión ha caducado. Vuelve a iniciar sesión.|Ta session a expiré. Reconnecte-toi.|Deine Sitzung ist abgelaufen. Melde dich erneut an.|La sessione è scaduta. Accedi di nuovo.|Økten er utløpt. Logg på igjen.|세션이 만료되었습니다. 다시 로그인하세요.
 Your week|Tu semana|Ta semaine|Deine Woche|La tua settimana|Uken din|이번 주
+Zoom in|Acercar|Zoom avant|Vergrößern|Ingrandisci|Zoom inn|확대
+Zoom out|Alejar|Zoom arrière|Verkleinern|Riduci|Zoom ut|축소
 kioku.found.forget|Not this file|Este archivo no|Pas ce fichier|Diese Datei nicht|Non questo file|Ikke denne filen|이 파일 제외
 kioku.found.review|Review|Revisar|Vérifier|Prüfen|Controlla|Gå gjennom|검토
 kioku.found.title|In your Downloads|En tus Descargas|Dans tes Téléchargements|In deinen Downloads|Nei tuoi Download|I Nedlastinger|다운로드 폴더에 있음

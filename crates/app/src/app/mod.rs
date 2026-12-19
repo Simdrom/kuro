@@ -41,7 +41,7 @@ mod views;
 mod window;
 
 use calendar::{GOOGLE_EVERY, google_error};
-pub use reader::{ReaderView, Slot as ReaderSlot, reader_error};
+pub use reader::{CONTINUOUS_MAX, Prefs as ReaderPrefs, ReaderView, Slot as ReaderSlot, reader_error};
 pub use views::*;
 
 pub struct App {

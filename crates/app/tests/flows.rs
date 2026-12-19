@@ -1486,3 +1486,87 @@ fn a_file_that_is_not_a_comic_is_reported() {
     assert!(h.state().reader.is_none());
     assert!(h.state().routes.is_empty());
 }
+
+fn open_comic(h: &mut H, dir: &std::path::Path, pages: usize) {
+    act(h, Act::Go(Tab::Manga));
+    act(h, Act::OpenReaderFile(comic(dir, pages)));
+    wait(h, |a| {
+        a.reader
+            .as_ref()
+            .is_some_and(|r| r.slots.values().any(|s| matches!(s, kuro_app::app::ReaderSlot::Ready(_))))
+    });
+}
+
+#[test]
+fn right_to_left_turns_pages_the_other_way_round() {
+    use kuro_core::settings::ReadMode;
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    open_comic(&mut h, dir.path(), 5);
+    act(&mut h, Act::ReaderMode(ReadMode::PagedRtl));
+    assert_eq!(h.state().reader.as_ref().unwrap().prefs.mode, ReadMode::PagedRtl);
+    // The arrow on the right goes back, the one on the left goes on.
+    click(&mut h, "Previous page");
+    assert!(h.query_by_label_contains("1 / 5").is_some());
+    click(&mut h, "Next page");
+    assert!(h.query_by_label_contains("2 / 5").is_some());
+    let r = h.state().reader.as_ref().unwrap();
+    assert!(r.slots.len() <= 3, "paged keeps a page and its neighbours");
+}
+
+#[test]
+fn continuous_mode_scrolls_and_keeps_few_pages_in_memory() {
+    use kuro_core::settings::ReadMode;
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    open_comic(&mut h, dir.path(), 60);
+    act(&mut h, Act::ReaderMode(ReadMode::Continuous));
+    wait(&mut h, |a| {
+        a.reader
+            .as_ref()
+            .is_some_and(|r| r.slots.values().any(|s| matches!(s, kuro_app::app::ReaderSlot::Ready(_))))
+    });
+    act(&mut h, Act::ReaderPage(30));
+    wait(&mut h, |a| {
+        a.reader
+            .as_ref()
+            .is_some_and(|r| matches!(r.slots.get(&30), Some(kuro_app::app::ReaderSlot::Ready(_))))
+    });
+    settle(&mut h);
+    let r = h.state().reader.as_ref().unwrap();
+    assert_eq!(r.page, 30);
+    assert!(r.slots.len() <= kuro_app::app::CONTINUOUS_MAX, "{} pages alive", r.slots.len());
+    assert!(r.slots.keys().all(|&i| (28..=34).contains(&i)));
+    act(&mut h, Act::ReaderPage(999));
+    assert!(h.query_by_label_contains("60 / 60").is_some());
+}
+
+#[test]
+fn fit_and_zoom_change_without_losing_the_page() {
+    use kuro_core::settings::ReadFit;
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    open_comic(&mut h, dir.path(), 3);
+    act(&mut h, Act::ReaderFit(ReadFit::Width));
+    act(&mut h, Act::ReaderZoom(1.25));
+    act(&mut h, Act::ReaderZoom(1.25));
+    let r = h.state().reader.as_ref().unwrap();
+    assert_eq!(r.prefs.fit, ReadFit::Width);
+    assert!((r.prefs.zoom - 1.5625).abs() < 1e-4);
+    act(&mut h, Act::ReaderZoom(0.0));
+    assert_eq!(h.state().reader.as_ref().unwrap().prefs.zoom, 1.0);
+    act(&mut h, Act::ReaderFit(ReadFit::Actual));
+    assert!(h.query_by_label_contains("1 / 3").is_some());
+}
+
+#[test]
+fn a_comic_opens_with_the_default_mode_from_settings() {
+    use kuro_core::settings::{ReadFit, ReadMode};
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    h.state_mut().s.reader_mode = ReadMode::PagedRtl;
+    h.state_mut().s.reader_fit = ReadFit::Height;
+    open_comic(&mut h, dir.path(), 2);
+    let r = h.state().reader.as_ref().unwrap();
+    assert_eq!((r.prefs.mode, r.prefs.fit), (ReadMode::PagedRtl, ReadFit::Height));
+}

@@ -1,16 +1,19 @@
 //! The local comic reader: one page at a time, fitted to the window.
 
 use eframe::egui::{self, Color32, CursorIcon, Key, Rect, RichText, Role, Sense, Ui, pos2, vec2};
+use kuro_core::settings::{ReadFit, ReadMode};
 
 use super::rows;
 use crate::app::{Act, App, ReaderSlot};
 use crate::i18n::t;
+use crate::widgets::{card, section, select_row, separator};
 use crate::{icons, theme, widgets};
 
 pub fn show(app: &mut App, ui: &mut Ui) {
     let p = app.p;
     let Some(view) = &app.reader else { return };
-    let (title, page, total) = (view.book.title(), view.page, view.book.pages.len());
+    let (title, page, total, prefs) = (view.book.title(), view.page, view.book.pages.len(), view.prefs);
+    let rtl = prefs.mode == ReadMode::PagedRtl;
     keys(app, ui);
     ui.horizontal(|ui| {
         ui.set_min_height(36.0);
@@ -18,61 +21,290 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             app.act(Act::Back);
         }
         rows::trailing(ui, |ui| {
-            if widgets::icon_button(ui, &p, icons::CARET_RIGHT, t("Next page")).clicked() {
-                app.act(Act::ReaderMove(1));
+            // The arrows point where the page goes: right to left turns to the left.
+            let (right, left) = if rtl { (-1, 1) } else { (1, -1) };
+            let name = |d: isize| if d > 0 { t("Next page") } else { t("Previous page") };
+            if widgets::icon_button(ui, &p, icons::CARET_RIGHT, name(right)).clicked() {
+                app.act(Act::ReaderMove(right));
             }
             ui.label(
                 RichText::new(format!("{} / {total}", page + 1)).font(theme::semibold(13.5)).color(p.text),
             );
-            if widgets::icon_button(ui, &p, icons::CARET_LEFT, t("Previous page")).clicked() {
-                app.act(Act::ReaderMove(-1));
+            if widgets::icon_button(ui, &p, icons::CARET_LEFT, name(left)).clicked() {
+                app.act(Act::ReaderMove(left));
             }
             if widgets::icon_button(ui, &p, icons::BOOK_OPEN, t("Open a comic…")).clicked() {
                 app.act(Act::OpenReader);
+            }
+            if widgets::icon_button(ui, &p, icons::PLUS, t("Zoom in")).clicked() {
+                app.act(Act::ReaderZoom(ZOOM_STEP));
+            }
+            let pct = format!("{} %", (prefs.zoom * 100.0).round());
+            if ui
+                .add(
+                    egui::Button::new(RichText::new(pct).font(theme::semibold(12.5)).color(p.dim))
+                        .frame(false),
+                )
+                .on_hover_text(t("Reset zoom"))
+                .clicked()
+            {
+                app.act(Act::ReaderZoom(0.0));
+            }
+            if widgets::icon_button(ui, &p, icons::MINUS, t("Zoom out")).clicked() {
+                app.act(Act::ReaderZoom(1.0 / ZOOM_STEP));
+            }
+            let mut fit = prefs.fit;
+            if widgets::select(ui, "reader-fit", t("Page fit"), &mut fit, &ReadFit::ALL, |v| {
+                fit_name(v).into()
+            }) {
+                app.act(Act::ReaderFit(fit));
+            }
+            let mut mode = prefs.mode;
+            let all = &ReadMode::ALL;
+            if widgets::select(ui, "reader-mode", t("Reading mode"), &mut mode, all, |v| mode_name(v).into())
+            {
+                app.act(Act::ReaderMode(mode));
             }
             ui.add(egui::Label::new(RichText::new(&title).font(theme::bold(18.0)).color(p.text)).truncate());
         });
     });
     ui.add_space(4.0);
-    let area = ui.available_rect_before_wrap();
-    let (rect, r) = ui.allocate_exact_size(area.size(), Sense::click());
-    widgets::label_a11y(&r, Role::Image, &title);
-    let Some(view) = &app.reader else { return };
-    match view.slots.get(&page) {
-        Some(ReaderSlot::Ready(tex)) => {
-            let fit = fitted(tex.resolution_vec2(), rect);
-            let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-            ui.painter().image(tex.id(), fit, uv, Color32::WHITE);
-        }
-        Some(ReaderSlot::Failed) => {
-            ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
-                widgets::empty(ui, &p, icons::BOOK_OPEN, t("This page could not be read."));
-            });
-        }
-        _ => {
-            let spinner = Rect::from_center_size(rect.center(), vec2(28.0, 28.0));
-            ui.put(spinner, egui::Spinner::new());
+    let rect = ui.available_rect_before_wrap();
+    if ui.rect_contains_pointer(rect) {
+        let z = ui.input(|i| i.zoom_delta());
+        if (z - 1.0).abs() > 0.001 {
+            app.act(Act::ReaderZoom(z));
         }
     }
+    if prefs.mode == ReadMode::Continuous {
+        continuous(app, ui, rect, &title);
+    } else {
+        paged(app, ui, rect, &title, rtl);
+    }
+}
+
+/// The names of the modes and fits, as shown in the reader and in Settings.
+pub fn mode_name(v: ReadMode) -> &'static str {
+    match v {
+        ReadMode::Paged => t("Left to right"),
+        ReadMode::PagedRtl => t("Right to left"),
+        ReadMode::Continuous => t("Continuous"),
+    }
+}
+
+pub fn fit_name(v: ReadFit) -> &'static str {
+    match v {
+        ReadFit::Window => t("Fit to window"),
+        ReadFit::Width => t("Fit to width"),
+        ReadFit::Height => t("Fit to height"),
+        ReadFit::Actual => t("Actual size"),
+    }
+}
+
+/// Defaults for the comics opened from now on.
+pub fn settings(app: &mut App, ui: &mut Ui) {
+    let p = app.p;
+    let s = &mut app.s;
+    section(ui, &p, t("Local comics"));
+    card(ui, &p, |ui| {
+        let label = t("Default reading mode");
+        select_row(ui, &p, icons::BOOK_OPEN, label, &mut s.reader_mode, &ReadMode::ALL, |v| {
+            mode_name(v).into()
+        });
+        separator(ui, &p);
+        let label = t("Default page fit");
+        select_row(ui, &p, icons::ARROWS_OUT_SIMPLE, label, &mut s.reader_fit, &ReadFit::ALL, |v| {
+            fit_name(v).into()
+        });
+    });
+}
+
+/// One page, as large as the fit says, scrolling when it is larger than the window.
+fn paged(app: &mut App, ui: &mut Ui, rect: Rect, title: &str, rtl: bool) {
+    let p = app.p;
+    let ppp = ui.ctx().pixels_per_point();
+    let Some(view) = &app.reader else { return };
+    let (page, total, prefs) = (view.page, view.book.pages.len(), view.prefs);
+    let slot = view.slots.get(&page);
+    let native = match slot {
+        Some(ReaderSlot::Ready(tex)) => Some(tex.resolution_vec2() / ppp),
+        _ => None,
+    };
+    let out = ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+        egui::ScrollArea::both().id_salt(("reader-page", page)).auto_shrink([false, false]).show(ui, |ui| {
+            let avail = ui.available_size_before_wrap();
+            let shown = native.map_or(avail, |n| page_size(n, prefs.fit, prefs.zoom, avail));
+            let size = vec2(shown.x.max(avail.x), shown.y.max(avail.y));
+            let (content, r) = ui.allocate_exact_size(size, Sense::click());
+            widgets::label_a11y(&r, Role::Image, title);
+            let at = Rect::from_center_size(content.center(), shown);
+            match slot {
+                Some(ReaderSlot::Ready(tex)) => {
+                    let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+                    ui.painter().image(tex.id(), at, uv, Color32::WHITE);
+                }
+                Some(ReaderSlot::Failed) => {
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(content), |ui| {
+                        widgets::empty(ui, &p, icons::BOOK_OPEN, t("This page could not be read."));
+                    });
+                }
+                _ => {
+                    ui.put(Rect::from_center_size(content.center(), vec2(28.0, 28.0)), egui::Spinner::new());
+                }
+            }
+            r
+        })
+    });
+    let r = out.inner.inner;
+    let step = |at: egui::Pos2| {
+        let left = at.x < rect.center().x;
+        // To the left is back, unless the book reads to the left.
+        if left == rtl { 1 } else { -1 }
+    };
     if let Some(at) = r.hover_pos() {
-        let back = at.x < rect.center().x;
-        let edge = if back { page == 0 } else { page + 1 >= total };
+        let d = step(at);
+        let edge = if d < 0 { page == 0 } else { page + 1 >= total };
         ui.ctx().set_cursor_icon(if edge { CursorIcon::Default } else { CursorIcon::PointingHand });
     }
     if r.clicked()
         && let Some(at) = r.interact_pointer_pos()
     {
-        app.act(Act::ReaderMove(if at.x < rect.center().x { -1 } else { 1 }));
+        app.act(Act::ReaderMove(step(at)));
     }
 }
 
-/// The largest size with the page's proportions that fits in `rect`, in its middle.
-fn fitted(page: egui::Vec2, rect: Rect) -> Rect {
-    if page.x <= 0.0 || page.y <= 0.0 || rect.width() <= 0.0 || rect.height() <= 0.0 {
-        return Rect::from_center_size(rect.center(), vec2(0.0, 0.0));
+/// Vertical gap between pages in continuous mode.
+const GAP: f32 = 8.0;
+/// What a page not seen yet is taken to measure (pixels).
+const UNSEEN: egui::Vec2 = vec2(1000.0, 1400.0);
+const ZOOM_STEP: f32 = 1.25;
+
+/// The size a page of `native` points is drawn at inside `view`.
+pub fn page_size(native: egui::Vec2, fit: ReadFit, zoom: f32, view: egui::Vec2) -> egui::Vec2 {
+    if native.x <= 0.0 || native.y <= 0.0 || view.x <= 0.0 || view.y <= 0.0 {
+        return vec2(0.0, 0.0);
     }
-    let scale = (rect.width() / page.x).min(rect.height() / page.y);
-    Rect::from_center_size(rect.center(), page * scale)
+    let scale = match fit {
+        ReadFit::Window => (view.x / native.x).min(view.y / native.y),
+        ReadFit::Width => view.x / native.x,
+        ReadFit::Height => view.y / native.y,
+        ReadFit::Actual => 1.0,
+    };
+    native * scale * zoom
+}
+
+/// Where each page starts in a vertical scroll, and where the last one ends.
+fn tops(n: usize, size: impl Fn(usize) -> egui::Vec2) -> Vec<f32> {
+    let mut tops = Vec::with_capacity(n + 1);
+    let mut y = 0.0;
+    for i in 0..n {
+        tops.push(y);
+        y += size(i).y + GAP;
+    }
+    tops.push((y - GAP).max(0.0));
+    tops
+}
+
+/// The page that `y` falls in or just above.
+fn page_at(tops: &[f32], y: f32) -> usize {
+    let n = tops.len().saturating_sub(1);
+    tops[..n].partition_point(|&t| t <= y).saturating_sub(1)
+}
+
+/// All the pages in one scroll. Only the ones in view are drawn.
+fn continuous(app: &mut App, ui: &mut Ui, rect: Rect, title: &str) {
+    let p = app.p;
+    let ppp = ui.ctx().pixels_per_point();
+    let r = ui.allocate_rect(rect, Sense::click_and_drag());
+    widgets::label_a11y(&r, Role::Image, title);
+    let Some(view) = app.reader.as_mut() else { return };
+    let n = view.book.pages.len();
+    let prefs = view.prefs;
+    let fallback = if view.sizes.is_empty() {
+        UNSEEN
+    } else {
+        view.sizes.values().fold(vec2(0.0, 0.0), |a, b| a + *b) / view.sizes.len() as f32
+    };
+    let disp = |i: usize| {
+        let native = view.sizes.get(&i).copied().unwrap_or(fallback) / ppp;
+        page_size(native, prefs.fit, prefs.zoom, rect.size())
+    };
+    let tops = tops(n, disp);
+    let height = |i: usize| (tops[i + 1] - tops[i] - GAP).max(0.0);
+    let max_scroll = if let Some(&last) = tops.last() { (last - rect.height()).max(0.0) } else { 0.0 };
+    // The scroll position follows the anchor, so a page changing size above does not move the view.
+    let (a, frac) = (view.anchor.0.min(n - 1), view.anchor.1);
+    let mut y = tops[a] + frac * height(a);
+    if r.hovered() {
+        let d = ui.input(|i| i.smooth_scroll_delta);
+        y -= d.y;
+        view.pan += d.x;
+    }
+    let drag = r.drag_delta();
+    y -= drag.y;
+    view.pan += drag.x;
+    let view_h = rect.height();
+    let lines = ui.input(|i| {
+        let down = |k: Key| i.key_pressed(k) && !i.modifiers.any();
+        let mut dy = 0.0;
+        if down(Key::ArrowDown) {
+            dy += 60.0;
+        }
+        if down(Key::ArrowUp) {
+            dy -= 60.0;
+        }
+        if down(Key::PageDown) || down(Key::Space) {
+            dy += view_h * 0.9;
+        }
+        if down(Key::PageUp) {
+            dy -= view_h * 0.9;
+        }
+        dy
+    });
+    if !ui.ctx().egui_wants_keyboard_input() {
+        y += lines;
+    }
+    y = y.clamp(0.0, max_scroll);
+    let widest = (0..n).map(|i| disp(i).x).fold(0.0, f32::max);
+    let limit = ((widest - rect.width()) / 2.0).max(0.0);
+    view.pan = view.pan.clamp(-limit, limit);
+    let first = page_at(&tops, y);
+    let last = page_at(&tops, y + view_h).max(first);
+    let h = height(first);
+    view.anchor = (first, if h > 0.0 { ((y - tops[first]) / h).clamp(0.0, 1.0) } else { 0.0 });
+    view.page = if y >= max_scroll - 1.0 && max_scroll > 0.0 { n - 1 } else { first };
+    let seen = view.visible;
+    view.visible = (first, last);
+    let painter = ui.painter().with_clip_rect(rect);
+    for (i, top) in tops.iter().enumerate().take(last + 1).skip(first) {
+        let d = disp(i);
+        let at = Rect::from_min_size(pos2(rect.center().x - d.x / 2.0 + view.pan, rect.top() + top - y), d);
+        match view.slots.get(&i) {
+            Some(ReaderSlot::Ready(tex)) => {
+                let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+                painter.image(tex.id(), at, uv, Color32::WHITE);
+            }
+            slot => {
+                painter.rect_filled(at, 0.0, p.raised);
+                let shown = at.intersect(rect);
+                if shown.width() > 0.0 && shown.height() > 0.0 {
+                    if matches!(slot, Some(ReaderSlot::Failed)) {
+                        ui.scope_builder(egui::UiBuilder::new().max_rect(shown), |ui| {
+                            widgets::empty(ui, &p, icons::BOOK_OPEN, t("This page could not be read."));
+                        });
+                    } else {
+                        ui.put(
+                            Rect::from_center_size(shown.center(), vec2(28.0, 28.0)),
+                            egui::Spinner::new(),
+                        );
+                    }
+                }
+            }
+        }
+    }
+    if seen != (first, last) {
+        app.reader_pages();
+    }
 }
 
 fn keys(app: &mut App, ui: &Ui) {
@@ -81,12 +313,25 @@ fn keys(app: &mut App, ui: &Ui) {
         return;
     }
     let pressed = |k: Key| ctx.input(|i| i.key_pressed(k) && !i.modifiers.any());
-    let last = app.reader.as_ref().map_or(0, |v| v.book.pages.len().saturating_sub(1));
-    if pressed(Key::ArrowRight) || pressed(Key::PageDown) || pressed(Key::Space) {
-        app.act(Act::ReaderMove(1));
+    let Some(view) = &app.reader else { return };
+    let last = view.book.pages.len().saturating_sub(1);
+    let mode = view.prefs.mode;
+    // Where the arrows go: right to left reads towards the left.
+    let (right, left) = if mode == ReadMode::PagedRtl { (-1, 1) } else { (1, -1) };
+    if pressed(Key::ArrowRight) {
+        app.act(Act::ReaderMove(right));
     }
-    if pressed(Key::ArrowLeft) || pressed(Key::PageUp) {
-        app.act(Act::ReaderMove(-1));
+    if pressed(Key::ArrowLeft) {
+        app.act(Act::ReaderMove(left));
+    }
+    // In continuous mode these scroll instead.
+    if mode != ReadMode::Continuous {
+        if pressed(Key::PageDown) || pressed(Key::Space) {
+            app.act(Act::ReaderMove(1));
+        }
+        if pressed(Key::PageUp) {
+            app.act(Act::ReaderMove(-1));
+        }
     }
     if pressed(Key::Home) {
         app.act(Act::ReaderPage(0));
@@ -94,21 +339,63 @@ fn keys(app: &mut App, ui: &Ui) {
     if pressed(Key::End) {
         app.act(Act::ReaderPage(last));
     }
+    if pressed(Key::Plus) || pressed(Key::Equals) {
+        app.act(Act::ReaderZoom(ZOOM_STEP));
+    }
+    if pressed(Key::Minus) {
+        app.act(Act::ReaderZoom(1.0 / ZOOM_STEP));
+    }
+    if pressed(Key::Num0) {
+        app.act(Act::ReaderZoom(0.0));
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    const WINDOW: egui::Vec2 = vec2(400.0, 300.0);
+
     #[test]
-    fn pages_fit_inside_the_window_keeping_their_shape() {
-        let window = Rect::from_min_size(pos2(10.0, 10.0), vec2(400.0, 300.0));
-        let tall = fitted(vec2(100.0, 400.0), window);
-        assert_eq!(tall.height(), 300.0);
-        assert_eq!(tall.width(), 75.0);
-        assert_eq!(tall.center(), window.center());
-        let wide = fitted(vec2(800.0, 100.0), window);
-        assert_eq!(wide.width(), 400.0);
-        assert!(fitted(vec2(0.0, 0.0), window).width() == 0.0);
+    fn each_fit_sizes_the_page_its_own_way() {
+        let tall = vec2(100.0, 400.0);
+        assert_eq!(page_size(tall, ReadFit::Window, 1.0, WINDOW), vec2(75.0, 300.0));
+        assert_eq!(page_size(tall, ReadFit::Width, 1.0, WINDOW), vec2(400.0, 1600.0));
+        assert_eq!(page_size(tall, ReadFit::Height, 1.0, WINDOW), vec2(75.0, 300.0));
+        assert_eq!(page_size(tall, ReadFit::Actual, 1.0, WINDOW), tall);
+        let wide = vec2(800.0, 100.0);
+        assert_eq!(page_size(wide, ReadFit::Window, 1.0, WINDOW), vec2(400.0, 50.0));
+        assert_eq!(page_size(wide, ReadFit::Height, 1.0, WINDOW), vec2(2400.0, 300.0));
+    }
+
+    #[test]
+    fn zoom_scales_the_fitted_size_and_empty_pages_have_none() {
+        let tall = vec2(100.0, 400.0);
+        assert_eq!(page_size(tall, ReadFit::Window, 2.0, WINDOW), vec2(150.0, 600.0));
+        assert_eq!(page_size(tall, ReadFit::Actual, 0.5, WINDOW), vec2(50.0, 200.0));
+        assert_eq!(page_size(vec2(0.0, 0.0), ReadFit::Window, 1.0, WINDOW), vec2(0.0, 0.0));
+        assert_eq!(page_size(tall, ReadFit::Window, 1.0, vec2(0.0, 0.0)), vec2(0.0, 0.0));
+    }
+
+    #[test]
+    fn continuous_layout_stacks_pages_with_a_gap() {
+        let t = tops(3, |i| vec2(10.0, 100.0 * (i + 1) as f32));
+        assert_eq!(t, vec![0.0, 108.0, 316.0, 616.0]);
+        assert_eq!(page_at(&t, 0.0), 0);
+        assert_eq!(page_at(&t, 107.0), 0);
+        assert_eq!(page_at(&t, 108.0), 1);
+        assert_eq!(page_at(&t, 400.0), 2);
+        assert_eq!(page_at(&t, 99_999.0), 2);
+        assert_eq!(page_at(&tops(1, |_| vec2(1.0, 5.0)), 3.0), 0);
+    }
+
+    #[test]
+    fn reading_names_are_translated() {
+        for m in ReadMode::ALL {
+            assert!(!mode_name(m).is_empty());
+        }
+        for f in ReadFit::ALL {
+            assert!(!fit_name(f).is_empty());
+        }
     }
 }

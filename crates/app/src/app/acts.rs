@@ -62,6 +62,28 @@ impl App {
                 }
                 self.reader_pages();
             }
+            Act::ReaderMode(m) => {
+                if let Some(r) = &mut self.reader {
+                    r.set_mode(m);
+                }
+                self.reader_prefs_changed();
+            }
+            Act::ReaderFit(f) => {
+                if let Some(r) = &mut self.reader {
+                    r.set_fit(f);
+                }
+                self.reader_prefs_changed();
+            }
+            Act::ReaderZoom(f) => {
+                if let Some(r) = &mut self.reader {
+                    if f == 0.0 {
+                        r.prefs.zoom = 1.0;
+                    } else {
+                        r.zoom_by(f);
+                    }
+                }
+                self.reader_prefs_changed();
+            }
             Act::Go(tab) => {
                 (self.cache_bytes, self.app_cache_bytes) = (None, None);
                 if self.tab != tab {

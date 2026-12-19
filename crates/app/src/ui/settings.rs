@@ -25,6 +25,7 @@ pub fn page_label(p: SettingsPage) -> &'static str {
         SettingsPage::Data => t("Sync & backup"),
         SettingsPage::Integrations => t("Integrations"),
         SettingsPage::Gestures => t("Mouse & keyboard"),
+        SettingsPage::Reader => t("Reader"),
         SettingsPage::About => t("About"),
     }
 }
@@ -39,6 +40,7 @@ fn page_icon(p: SettingsPage) -> &'static str {
         SettingsPage::Data => icons::CLOUD_ARROW_UP,
         SettingsPage::Integrations => icons::APP_WINDOW,
         SettingsPage::Gestures => icons::MOUSE,
+        SettingsPage::Reader => icons::BOOK_OPEN,
         SettingsPage::About => icons::INFO,
     }
 }
@@ -135,6 +137,7 @@ pub fn page(app: &mut App, ui: &mut Ui, page: SettingsPage) {
             SettingsPage::Data => data(app, ui),
             SettingsPage::Integrations => integrations(app, ui),
             SettingsPage::Gestures => gestures(app, ui),
+            SettingsPage::Reader => super::reader::settings(app, ui),
             SettingsPage::About => about(app, ui),
         }
     });

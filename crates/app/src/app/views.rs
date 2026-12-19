@@ -42,11 +42,12 @@ pub enum SettingsPage {
     Data,
     Integrations,
     Gestures,
+    Reader,
     About,
 }
 
 impl SettingsPage {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::General,
         Self::Accounts,
         Self::Appearance,
@@ -55,6 +56,7 @@ impl SettingsPage {
         Self::Data,
         Self::Integrations,
         Self::Gestures,
+        Self::Reader,
         Self::About,
     ];
 }
@@ -117,6 +119,10 @@ pub enum Act {
     /// Moves the open comic by this many pages.
     ReaderMove(isize),
     ReaderPage(usize),
+    ReaderMode(kuro_core::settings::ReadMode),
+    ReaderFit(kuro_core::settings::ReadFit),
+    /// Multiplies the zoom of the open comic; 0 puts it back to 1.
+    ReaderZoom(f32),
     KiokuConnect(Platform),
     KiokuAskDisconnect(Platform),
     KiokuDisconnect(Platform),
