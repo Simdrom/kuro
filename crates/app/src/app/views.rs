@@ -6,6 +6,8 @@ use super::*;
 pub enum Tab {
     Anime,
     Manga,
+    /// The local reading library.
+    Library,
     /// The coming episodes of the user's anime.
     Calendar,
     /// The user's custom lists or tags.
@@ -19,9 +21,10 @@ pub enum Tab {
 }
 
 impl Tab {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Anime,
         Self::Manga,
+        Self::Library,
         Self::Calendar,
         Self::Lists,
         Self::Seasonal,
@@ -116,6 +119,13 @@ pub enum Act {
     OpenReader,
     /// Reads the comic at this path.
     OpenReaderFile(std::path::PathBuf),
+    /// Asks for a file (`false`) or a folder (`true`) to add to the library.
+    LibraryAdd(bool),
+    LibraryRemove(i64),
+    /// Points a book at the place where it was found.
+    LibraryMove(i64, std::path::PathBuf),
+    /// Asks where a missing book is now.
+    LibraryLocate(i64),
     /// Moves the open comic by this many pages.
     ReaderMove(isize),
     ReaderPage(usize),

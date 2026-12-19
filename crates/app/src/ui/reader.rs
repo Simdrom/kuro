@@ -116,6 +116,17 @@ pub fn settings(app: &mut App, ui: &mut Ui) {
         select_row(ui, &p, icons::ARROWS_OUT_SIMPLE, label, &mut s.reader_fit, &ReadFit::ALL, |v| {
             fit_name(v).into()
         });
+        separator(ui, &p);
+        let label = t("Remember the view of each book");
+        widgets::toggle_row(ui, &p, icons::ARROWS_OUT_SIMPLE, label, &mut s.reader_remember);
+    });
+    section(ui, &p, t("Library"));
+    card(ui, &p, |ui| {
+        widgets::fact(ui, &p, t("Books in your library"), &app.shelf.books.len().to_string());
+        separator(ui, &p);
+        if widgets::nav_row(ui, &p, icons::BOOKS, p.tint, t("Open My Reading"), "", false).clicked() {
+            app.act(Act::Go(crate::app::Tab::Library));
+        }
     });
 }
 

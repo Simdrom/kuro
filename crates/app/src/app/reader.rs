@@ -17,9 +17,11 @@
 //! of entries `cbz` accepts. The archive is read per page from disk; nothing
 //! is extracted.
 //!
-//! The mode, the fit and the zoom live in [`ReaderView`] only for now. To
-//! remember them per book, fill [`Prefs`] from the library store in
-//! [`ReaderView::new`] and save it where [`App::reader_prefs_changed`] is called.
+//! # What is remembered
+//!
+//! The page and the [`Prefs`] of each book go to the library store, but not on
+//! every change: [`App::reader_sync`] writes at most once every [`SAVE_EVERY`]
+//! seconds while reading, and always when the book is closed or another opens.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -37,6 +39,8 @@ pub const CONTINUOUS_MAX: usize = 6;
 /// Zoom limits, as a multiple of the fitted size.
 pub const ZOOM_MIN: f32 = 0.25;
 pub const ZOOM_MAX: f32 = 4.0;
+/// Seconds between writes to the library while the page or the view keeps changing.
+const SAVE_EVERY: f64 = 2.0;
 
 /// How a book is shown. What would be remembered for each book.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -44,6 +48,51 @@ pub struct Prefs {
     pub mode: ReadMode,
     pub fit: ReadFit,
     pub zoom: f32,
+}
+
+impl Prefs {
+    /// The text kept in the library for this view; at most `MAX_MODE_LEN` characters.
+    pub fn encode(&self) -> String {
+        let mode = match self.mode {
+            ReadMode::Paged => "ltr",
+            ReadMode::PagedRtl => "rtl",
+            ReadMode::Continuous => "cont",
+        };
+        let fit = match self.fit {
+            ReadFit::Window => "window",
+            ReadFit::Width => "width",
+            ReadFit::Height => "height",
+            ReadFit::Actual => "actual",
+        };
+        format!("{mode}/{fit}/{:.2}", self.zoom)
+    }
+
+    /// Reads what [`Prefs::encode`] wrote. Anything else, including a text from a
+    /// damaged file, gives `None` and the defaults apply.
+    pub fn decode(text: &str) -> Option<Self> {
+        if text.len() > kuro_core::library::MAX_MODE_LEN {
+            return None;
+        }
+        let mut parts = text.split('/');
+        let mode = match parts.next()? {
+            "ltr" => ReadMode::Paged,
+            "rtl" => ReadMode::PagedRtl,
+            "cont" => ReadMode::Continuous,
+            _ => return None,
+        };
+        let fit = match parts.next()? {
+            "window" => ReadFit::Window,
+            "width" => ReadFit::Width,
+            "height" => ReadFit::Height,
+            "actual" => ReadFit::Actual,
+            _ => return None,
+        };
+        let zoom: f32 = parts.next()?.parse().ok()?;
+        if parts.next().is_some() || !zoom.is_finite() {
+            return None;
+        }
+        Some(Self { mode, fit, zoom: zoom.clamp(ZOOM_MIN, ZOOM_MAX) })
+    }
 }
 
 pub enum Slot {
@@ -69,6 +118,12 @@ pub struct ReaderView {
     pub visible: (usize, usize),
     /// Tells apart the pages of an earlier book that arrive late.
     id: u64,
+    /// The row of this book in the library, when it has one.
+    pub book_id: Option<i64>,
+    /// What the library has for this book now.
+    saved: (usize, Prefs),
+    /// When what is shown first differed from `saved`.
+    changed_at: Option<f64>,
 }
 
 impl ReaderView {
@@ -83,6 +138,9 @@ impl ReaderView {
             pan: 0.0,
             visible: (0, 0),
             id,
+            book_id: None,
+            saved: (0, prefs),
+            changed_at: None,
         }
     }
 
@@ -150,10 +208,30 @@ impl App {
     pub(super) fn reader_opened(&mut self, r: Result<Book, cbz::Error>) {
         match r {
             Ok(book) => {
+                // The book that was open keeps its place.
+                self.reader_sync(true);
                 self.reader_id += 1;
-                // Per-book preferences from the library would replace these defaults.
-                let prefs = Prefs { mode: self.s.reader_mode, fit: self.s.reader_fit, zoom: 1.0 };
-                self.reader = Some(ReaderView::new(book, self.reader_id, prefs));
+                let mut prefs = Prefs { mode: self.s.reader_mode, fit: self.s.reader_fit, zoom: 1.0 };
+                let stored = super::library::new_book(&book).and_then(|n| {
+                    self.bg
+                        .store()
+                        .add_book(&n, now())
+                        .inspect_err(|e| tracing::warn!("book not kept: {e}"))
+                        .ok()
+                });
+                if self.s.reader_remember
+                    && let Some(p) = stored.as_ref().and_then(|b| b.mode.as_deref()).and_then(Prefs::decode)
+                {
+                    prefs = p;
+                }
+                let mut view = ReaderView::new(book, self.reader_id, prefs);
+                if let Some(b) = &stored {
+                    view.book_id = Some(b.id);
+                    view.set(b.last_page as usize);
+                    view.saved = (view.page, view.prefs);
+                }
+                self.reader = Some(view);
+                self.shelf_load();
                 self.apply(Act::Push(Route::Reader));
                 self.reader_pages();
             }
@@ -184,15 +262,54 @@ impl App {
         };
     }
 
-    /// Where the mode, fit or zoom of the open book would be saved.
+    /// The mode, fit or zoom of the open book changed; it is saved by [`App::reader_sync`].
     pub(super) fn reader_prefs_changed(&mut self) {
         self.reader_pages();
+    }
+
+    /// Writes the page and the view of the open book to the library. Without
+    /// `force` it waits [`SAVE_EVERY`] seconds after the first change, so
+    /// turning pages quickly or pinching to zoom does not write each time.
+    /// Returns the seconds left before the pending write, if any.
+    pub fn reader_sync(&mut self, force: bool) -> Option<f64> {
+        let (now_s, remember) = (self.time, self.s.reader_remember);
+        let r = self.reader.as_mut()?;
+        let id = r.book_id?;
+        let current = (r.page, r.prefs);
+        if current == r.saved {
+            r.changed_at = None;
+            return None;
+        }
+        let since = *r.changed_at.get_or_insert(now_s);
+        let left = SAVE_EVERY - (now_s - since);
+        if !force && left > 0.0 {
+            return Some(left);
+        }
+        let store = self.bg.store();
+        if current.0 != r.saved.0 {
+            let page = u32::try_from(current.0).unwrap_or(u32::MAX);
+            if let Err(e) = store.set_book_page(id, page, now()) {
+                tracing::warn!("page not saved: {e}");
+            }
+        }
+        if remember && current.1 != r.saved.1 {
+            let text = current.1.encode();
+            if let Err(e) = store.set_book_mode(id, Some(&text)) {
+                tracing::warn!("view not saved: {e}");
+            }
+        }
+        drop(store);
+        r.saved = current;
+        r.changed_at = None;
+        None
     }
 
     /// Closes the book once its view is no longer on the route.
     pub(super) fn reader_closed(&mut self) {
         if !self.routes.contains(&Route::Reader) {
+            self.reader_sync(true);
             self.reader = None;
+            self.shelf_load();
         }
     }
 }
@@ -214,6 +331,21 @@ mod tests {
     fn view(n: usize) -> ReaderView {
         let book = Book { path: "x.cbz".into(), pages: (0..n).map(|i| format!("{i}.png")).collect() };
         ReaderView::new(book, 1, Prefs { mode: ReadMode::Paged, fit: ReadFit::Window, zoom: 1.0 })
+    }
+
+    #[test]
+    fn prefs_survive_a_round_trip_and_bad_text_is_refused() {
+        for mode in ReadMode::ALL {
+            for fit in ReadFit::ALL {
+                let p = Prefs { mode, fit, zoom: 1.25 };
+                assert_eq!(Prefs::decode(&p.encode()), Some(p));
+                assert!(p.encode().len() <= kuro_core::library::MAX_MODE_LEN);
+            }
+        }
+        assert_eq!(Prefs::decode("rtl/width/99").map(|p| p.zoom), Some(ZOOM_MAX));
+        for bad in ["", "rtl", "x/width/1", "rtl/x/1", "rtl/width/NaN", "rtl/width/1/9", "rtl/width/abc"] {
+            assert_eq!(Prefs::decode(bad), None, "{bad}");
+        }
     }
 
     #[test]

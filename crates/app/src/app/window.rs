@@ -40,7 +40,8 @@ impl App {
             Key::Num8,
             Key::Num9,
         ];
-        for (k, tab) in tabs.into_iter().zip(Tab::ALL) {
+        // The reading library has no number, so the existing ones keep their place.
+        for (k, tab) in tabs.into_iter().zip(Tab::ALL.into_iter().filter(|t| *t != Tab::Library)) {
             if hit(Modifiers::COMMAND, k) {
                 self.act(Act::Go(tab));
             }

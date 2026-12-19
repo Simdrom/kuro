@@ -128,6 +128,15 @@ pub enum Event {
         index: usize,
         image: Result<egui::ColorImage, crate::cbz::Error>,
     },
+    /// A book was picked to join the library (not opened).
+    BookAdded(Result<crate::cbz::Book, crate::cbz::Error>),
+    /// What the disk says about each book of the library.
+    LibraryStatus(Vec<(i64, kuro_core::library::Status)>),
+    /// The user chose where a missing book is now.
+    BookLocated {
+        id: i64,
+        path: PathBuf,
+    },
     Exported(Result<(), String>),
     /// A folder chosen for automatic backups.
     BackupFolder(String),
