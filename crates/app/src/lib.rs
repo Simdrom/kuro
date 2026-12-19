@@ -2,6 +2,7 @@
 
 pub mod app;
 pub mod backend;
+pub mod cbz;
 pub mod confetti;
 pub mod format;
 pub mod i18n;

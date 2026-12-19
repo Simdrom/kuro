@@ -46,11 +46,27 @@ impl App {
             }
             Act::Back => {
                 self.routes.pop();
+                self.reader_closed();
+            }
+            Act::OpenReader => self.bg.pick_comic(),
+            Act::OpenReaderFile(path) => self.open_reader(path),
+            Act::ReaderMove(n) => {
+                if let Some(r) = &mut self.reader {
+                    r.go(n);
+                }
+                self.reader_pages();
+            }
+            Act::ReaderPage(i) => {
+                if let Some(r) = &mut self.reader {
+                    r.set(i);
+                }
+                self.reader_pages();
             }
             Act::Go(tab) => {
                 (self.cache_bytes, self.app_cache_bytes) = (None, None);
                 if self.tab != tab {
                     self.routes.clear();
+                    self.reader_closed();
                 }
                 self.tab = tab;
                 if tab == Tab::Search {
