@@ -361,6 +361,8 @@ pub fn reader_error(e: &cbz::Error) -> String {
         }
         cbz::Error::TooManyEntries | cbz::Error::TooLarge => t("This comic is too large to open.").into(),
         cbz::Error::Empty => t("This file has no pages.").into(),
+        cbz::Error::Encrypted => t("This file is protected and cannot be opened.").into(),
+        cbz::Error::TextOnly => t("This book is text, not pages of images, and cannot be read here.").into(),
     }
 }
 

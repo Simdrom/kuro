@@ -2,8 +2,9 @@
 //!
 //! A CBZ is untrusted input. Nothing is extracted to disk; the entry names are
 //! checked, the number of entries and the sizes are limited, and what is not an
-//! image is ignored. CBR lives in [`crate::cbr`]; PDF and EPUB can come later behind
-//! the same [`Book`] shape: a list of page names and a way to read one page.
+//! image is ignored. CBR lives in [`crate::cbr`], PDF in [`crate::pdf`] and EPUB in
+//! [`crate::epub`], all behind the same [`Book`] shape: a list of page names and a
+//! way to read one page, chosen by extension in [`open_book`] and [`read_book_page`].
 
 use std::cmp::Ordering;
 use std::fmt;
@@ -22,7 +23,7 @@ pub const MAX_TOTAL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 /// Pixels on the longest side of a decoded page; larger ones are shrunk.
 pub const MAX_SIDE: u32 = 4096;
 /// The archive file itself.
-const MAX_FILE: u64 = 4 * 1024 * 1024 * 1024;
+pub(crate) const MAX_FILE: u64 = 4 * 1024 * 1024 * 1024;
 const IMAGE_EXTENSIONS: [&str; 5] = ["png", "jpg", "jpeg", "webp", "gif"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,6 +34,10 @@ pub enum Error {
     TooLarge,
     /// The archive holds no image.
     Empty,
+    /// The file is protected (a PDF that asks for a password).
+    Encrypted,
+    /// A book made of text, not of page images (an EPUB novel).
+    TextOnly,
     /// The page number does not exist.
     OutOfRange,
     /// The page could not be read or decoded.
@@ -46,6 +51,8 @@ impl fmt::Display for Error {
             Self::TooManyEntries => f.write_str("too many entries"),
             Self::TooLarge => f.write_str("too large"),
             Self::Empty => f.write_str("no pages"),
+            Self::Encrypted => f.write_str("protected"),
+            Self::TextOnly => f.write_str("text only"),
             Self::OutOfRange => f.write_str("page out of range"),
         }
     }
@@ -64,19 +71,43 @@ impl Book {
     }
 }
 
-/// Whether `path` is a RAR archive (`.cbr`, `.rar`), by extension.
-fn is_rar(path: &Path) -> bool {
-    path.extension().is_some_and(|e| e.eq_ignore_ascii_case("cbr") || e.eq_ignore_ascii_case("rar"))
+/// The readers, told apart by extension.
+enum Kind {
+    Zip,
+    Rar,
+    Pdf,
+    Epub,
+}
+
+fn kind(path: &Path) -> Kind {
+    let ext = path.extension().map(|e| e.to_ascii_lowercase());
+    match ext.as_ref().and_then(|e| e.to_str()) {
+        Some("cbr" | "rar") => Kind::Rar,
+        Some("pdf") => Kind::Pdf,
+        Some("epub") => Kind::Epub,
+        _ => Kind::Zip,
+    }
 }
 
 /// Opens a comic of any supported format, chosen by extension.
 pub fn open_book(path: &Path) -> Result<Book, Error> {
-    if is_rar(path) { crate::cbr::open(path) } else { open(path) }
+    match kind(path) {
+        Kind::Rar => crate::cbr::open(path),
+        Kind::Pdf => crate::pdf::open(path),
+        Kind::Epub => crate::epub::open(path),
+        Kind::Zip => open(path),
+    }
 }
 
-/// Reads one page of a comic of any supported format.
+/// Reads one page of a comic of any supported format. A PDF page comes back as
+/// an image already drawn (PNG); the others as the image the file holds.
 pub fn read_book_page(path: &Path, name: &str) -> Result<Vec<u8>, Error> {
-    if is_rar(path) { crate::cbr::read_page(path, name) } else { read_page(path, name) }
+    match kind(path) {
+        Kind::Rar => crate::cbr::read_page(path, name),
+        Kind::Pdf => crate::pdf::read_page(path, name),
+        // An EPUB is a ZIP: its pages are entries, named by the spine.
+        Kind::Epub | Kind::Zip => read_page(path, name),
+    }
 }
 
 /// Lists the pages of the archive at `path`.

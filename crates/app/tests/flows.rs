@@ -1937,3 +1937,269 @@ fn the_reader_settings_offer_the_automatic_mark() {
     settle(&mut h);
     assert!(h.state().s.reader_auto_mark);
 }
+
+// PDF and EPUB
+
+/// A PDF with `pages` pages, each a small raw RGB picture. Built here, byte by byte.
+fn pdf_file(dir: &std::path::Path, name: &str, pages: usize) -> std::path::PathBuf {
+    let mut objects: Vec<Vec<u8>> = vec![b"<< /Type /Catalog /Pages 2 0 R >>".to_vec()];
+    let kids: String = (0..pages).map(|i| format!("{} 0 R ", 3 + i * 3)).collect();
+    objects.push(format!("<< /Type /Pages /Kids [{kids}] /Count {pages} >>").into_bytes());
+    for i in 0..pages {
+        let page = 3 + i * 3;
+        objects.push(
+            format!(
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 300] /Resources << /XObject << /Im0 {} 0 R >> >> /Contents {} 0 R >>",
+                page + 2,
+                page + 1
+            )
+            .into_bytes(),
+        );
+        let draw = b"q 200 0 0 300 0 0 cm /Im0 Do Q";
+        let mut content = format!("<< /Length {} >>\nstream\n", draw.len()).into_bytes();
+        content.extend(draw);
+        content.extend(b"\nendstream");
+        objects.push(content);
+        let pixels = [(i * 40) as u8, 90, 200, 10, 20, 30, 200, 100, 50, 0, 0, 0];
+        let mut image = format!(
+            "<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length {} >>\nstream\n",
+            pixels.len()
+        )
+        .into_bytes();
+        image.extend(pixels);
+        image.extend(b"\nendstream");
+        objects.push(image);
+    }
+    let mut out = b"%PDF-1.4\n".to_vec();
+    let mut offsets = Vec::new();
+    for (i, o) in objects.iter().enumerate() {
+        offsets.push(out.len());
+        out.extend(format!("{} 0 obj\n", i + 1).into_bytes());
+        out.extend(o);
+        out.extend(b"\nendobj\n");
+    }
+    let xref = out.len();
+    out.extend(format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1).into_bytes());
+    for o in offsets {
+        out.extend(format!("{o:010} 00000 n \n").into_bytes());
+    }
+    out.extend(
+        format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", objects.len() + 1)
+            .into_bytes(),
+    );
+    let path = dir.join(format!("{name}.pdf"));
+    std::fs::write(&path, out).unwrap();
+    path
+}
+
+/// An EPUB of `pages` picture pages. The spine runs backwards through the file
+/// names, which is how the reading order is told apart from the alphabetical one.
+fn epub_file(dir: &std::path::Path, name: &str, pages: usize) -> std::path::PathBuf {
+    use std::io::Write;
+    let mut png = Vec::new();
+    image::RgbaImage::from_pixel(4, 6, image::Rgba([10, 20, 30, 255]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    let path = dir.join(format!("{name}.epub"));
+    let mut zip = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+    let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    let mut put = |name: &str, data: &[u8]| {
+        zip.start_file(name, options).unwrap();
+        zip.write_all(data).unwrap();
+    };
+    put("mimetype", b"application/epub+zip");
+    put(
+        "META-INF/container.xml",
+        br#"<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"#,
+    );
+    let manifest: String = (1..=pages)
+        .map(|i| {
+            format!(
+                r#"<item id="p{i}" href="p{i:02}.xhtml" media-type="application/xhtml+xml"/><item id="i{i}" href="img{i:02}.png" media-type="image/png"/>"#
+            )
+        })
+        .collect();
+    let spine: String = (1..=pages).rev().map(|i| format!(r#"<itemref idref="p{i}"/>"#)).collect();
+    put(
+        "OEBPS/content.opf",
+        format!(r#"<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><manifest>{manifest}</manifest><spine>{spine}</spine></package>"#)
+            .as_bytes(),
+    );
+    for i in 1..=pages {
+        put(
+            &format!("OEBPS/p{i:02}.xhtml"),
+            format!(
+                r#"<html xmlns="http://www.w3.org/1999/xhtml"><body><img src="img{i:02}.png"/></body></html>"#
+            )
+            .as_bytes(),
+        );
+        put(&format!("OEBPS/img{i:02}.png"), &png);
+    }
+    zip.finish().unwrap();
+    path
+}
+
+fn all_pages_ready(h: &mut H, pages: usize) {
+    wait(h, |a| {
+        a.reader.as_ref().is_some_and(|r| {
+            (0..pages.min(2)).all(|i| matches!(r.slots.get(&i), Some(kuro_app::app::ReaderSlot::Ready(_))))
+        })
+    });
+}
+
+#[test]
+fn a_pdf_opens_pages_resumes_and_lands_in_the_library() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = pdf_file(dir.path(), "Saltmarsh vol 2", 3);
+    let mut h = harness();
+    act(&mut h, Act::OpenReaderFile(path.clone()));
+    wait(&mut h, |a| a.reader.is_some());
+    assert_eq!(h.state().routes.last(), Some(&Route::Reader));
+    all_pages_ready(&mut h, 3);
+    assert!(h.query_by_label("Page 1 of 3").is_some());
+    let book = stored(&h, &path);
+    assert_eq!((book.pages, book.last_page, book.title.as_str()), (3, 0, "Saltmarsh vol 2"));
+    act(&mut h, Act::ReaderMove(1));
+    assert!(h.query_by_label("Page 2 of 3").is_some());
+    act(&mut h, Act::ReaderMove(9));
+    assert!(h.query_by_label("Page 3 of 3").is_some());
+    wait(&mut h, |a| {
+        a.reader
+            .as_ref()
+            .is_some_and(|r| matches!(r.slots.get(&2), Some(kuro_app::app::ReaderSlot::Ready(_))))
+    });
+    act(&mut h, Act::ReaderMove(-9));
+    assert!(h.query_by_label("Page 1 of 3").is_some());
+    act(&mut h, Act::ReaderMove(1));
+    act(&mut h, Act::Back);
+    assert_eq!(stored(&h, &path).last_page, 1);
+    // It resumes where it was left, and the library tab lists it.
+    act(&mut h, Act::OpenReaderFile(path));
+    wait(&mut h, |a| a.reader.is_some());
+    assert!(h.query_by_label("Page 2 of 3").is_some());
+    act(&mut h, Act::Back);
+    act(&mut h, Act::Go(Tab::Library));
+    assert!(h.query_all_by_label_contains("Saltmarsh vol 2").next().is_some());
+}
+
+#[test]
+fn an_epub_opens_in_spine_order_pages_resumes_and_lands_in_the_library() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = epub_file(dir.path(), "Saltmarsh vol 3", 4);
+    let mut h = harness();
+    act(&mut h, Act::OpenReaderFile(path.clone()));
+    wait(&mut h, |a| a.reader.is_some());
+    all_pages_ready(&mut h, 4);
+    // The spine runs from the last image file to the first.
+    assert_eq!(
+        h.state().reader.as_ref().unwrap().book.pages,
+        ["OEBPS/img04.png", "OEBPS/img03.png", "OEBPS/img02.png", "OEBPS/img01.png"]
+    );
+    assert!(h.query_by_label("Page 1 of 4").is_some());
+    assert_eq!(stored(&h, &path).pages, 4);
+    act(&mut h, Act::ReaderMove(1));
+    assert!(h.query_by_label("Page 2 of 4").is_some());
+    act(&mut h, Act::ReaderMove(9));
+    assert!(h.query_by_label("Page 4 of 4").is_some());
+    act(&mut h, Act::ReaderMove(-2));
+    act(&mut h, Act::Back);
+    assert_eq!(stored(&h, &path).last_page, 1);
+    act(&mut h, Act::OpenReaderFile(path));
+    wait(&mut h, |a| a.reader.is_some());
+    assert!(h.query_by_label("Page 2 of 4").is_some());
+    act(&mut h, Act::Back);
+    act(&mut h, Act::Go(Tab::Library));
+    assert!(h.query_all_by_label_contains("Saltmarsh vol 3").next().is_some());
+}
+
+#[test]
+fn modes_work_the_same_on_a_pdf_and_an_epub() {
+    use kuro_core::settings::ReadMode;
+    let dir = tempfile::tempdir().unwrap();
+    for path in [pdf_file(dir.path(), "m", 5), epub_file(dir.path(), "m", 5)] {
+        let mut h = harness();
+        act(&mut h, Act::OpenReaderFile(path));
+        wait(&mut h, |a| a.reader.is_some());
+        all_pages_ready(&mut h, 5);
+        act(&mut h, Act::ReaderMode(ReadMode::PagedRtl));
+        click(&mut h, "Next page");
+        assert!(h.query_by_label("Page 2 of 5").is_some());
+        act(&mut h, Act::ReaderMode(ReadMode::Continuous));
+        act(&mut h, Act::ReaderPage(4));
+        assert!(h.query_by_label("Page 5 of 5").is_some());
+        assert!(h.state().reader.as_ref().unwrap().slots.len() <= kuro_app::app::CONTINUOUS_MAX);
+    }
+}
+
+#[test]
+fn reaching_the_last_page_of_a_pdf_or_an_epub_asks_to_mark_the_chapter() {
+    let dir = tempfile::tempdir().unwrap();
+    for (i, path) in [pdf_file(dir.path(), "Ink Chapter 58", 2), epub_file(dir.path(), "Ink Chapter 59", 2)]
+        .into_iter()
+        .enumerate()
+    {
+        let mut h = harness();
+        act(&mut h, Act::OpenReaderFile(path.clone()));
+        wait(&mut h, |a| a.reader.is_some());
+        let id = stored(&h, &path).id;
+        act(&mut h, Act::LinkChoose(id, manga(20)));
+        act(&mut h, Act::ReaderMove(1));
+        let chapter = 58 + i as u32;
+        assert!(
+            h.query_by_label_contains(&format!("Mark chapter {chapter} of Ink & Ember as read?")).is_some(),
+            "chapter {chapter}"
+        );
+        click(&mut h, "Mark as read");
+        assert_eq!(manga_progress(&h, 20).0, chapter);
+    }
+}
+
+#[test]
+fn files_that_cannot_be_read_are_reported_not_opened() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut bad = Vec::new();
+    // Empty, fake and truncated files under the new extensions.
+    for (name, bytes) in
+        [("a.pdf", &b""[..]), ("b.pdf", b"not a pdf"), ("c.epub", b""), ("d.epub", b"not an epub")]
+    {
+        let p = dir.path().join(name);
+        std::fs::write(&p, bytes).unwrap();
+        bad.push(p);
+    }
+    let good = pdf_file(dir.path(), "good", 2);
+    let cut = dir.path().join("cut.pdf");
+    std::fs::write(&cut, &std::fs::read(&good).unwrap()[..40]).unwrap();
+    bad.push(cut);
+    // A text EPUB.
+    let text = dir.path().join("novel.epub");
+    {
+        use std::io::Write;
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&text).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        zip.start_file("META-INF/container.xml", options).unwrap();
+        zip.write_all(br#"<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="c.opf"/></rootfiles></container>"#).unwrap();
+        zip.start_file("c.opf", options).unwrap();
+        zip.write_all(br#"<package xmlns="http://www.idpf.org/2007/opf"><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>"#).unwrap();
+        zip.start_file("a.xhtml", options).unwrap();
+        zip.write_all(b"<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><p>Words.</p></body></html>")
+            .unwrap();
+        zip.finish().unwrap();
+    }
+    bad.push(text);
+    for path in bad {
+        let mut h = harness();
+        act(&mut h, Act::OpenReaderFile(path.clone()));
+        wait(&mut h, |a| a.toast.as_ref().is_some_and(|t| t.error));
+        assert!(h.state().reader.is_none(), "{path:?}");
+        assert!(h.state().routes.is_empty(), "{path:?}");
+        assert!(h.state().bg.store().book_by_path(&path).unwrap().is_none(), "{path:?}");
+    }
+}
+
+#[test]
+fn the_reader_errors_for_the_new_formats_are_worded() {
+    use kuro_app::app::reader_error;
+    use kuro_app::cbz::Error;
+    assert_eq!(reader_error(&Error::Encrypted), "This file is protected and cannot be opened.");
+    assert!(reader_error(&Error::TextOnly).contains("text"));
+}
