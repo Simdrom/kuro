@@ -1751,3 +1751,189 @@ fn settings_offer_the_library_in_the_reader_section() {
     assert!(!h.query_all_by_label("Remember the view of each book").collect::<Vec<_>>().is_empty());
     assert!(h.query_by_label_contains("Books in your library").is_some());
 }
+
+// Progress and the link with My Manga
+
+fn manga(id: u64) -> MediaRef {
+    r(id, MediaKind::Manga)
+}
+
+/// Opens a comic called `name` (a title the list can be matched with) and links it to `to`.
+fn open_linked(h: &mut H, dir: &std::path::Path, name: &str, pages: usize, to: Option<MediaRef>) -> i64 {
+    let path = comic_in(dir, name, pages);
+    let titled = path.with_file_name(format!("{name}.cbz"));
+    std::fs::rename(&path, &titled).unwrap();
+    act(h, Act::OpenReaderFile(titled.clone()));
+    wait(h, |a| a.reader.is_some());
+    let id = stored(h, &titled).id;
+    if let Some(to) = to {
+        act(h, Act::LinkChoose(id, to));
+    }
+    id
+}
+
+fn manga_progress(h: &H, id: u64) -> (u32, u32) {
+    let e = h.state().entry_at(manga(id)).unwrap();
+    (e.progress, e.progress_volumes)
+}
+
+#[test]
+fn a_book_is_linked_shown_and_unlinked() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    let id = open_linked(&mut h, dir.path(), "Ink Chapter 60", 3, None);
+    assert!(h.query_by_label("Link to My Manga…").is_some());
+    act(&mut h, Act::LinkBook(id));
+    h.get_by_label_contains("Ink & Ember").click();
+    settle(&mut h);
+    assert!(h.state().link_pick.is_none());
+    assert_eq!(h.state().bg.store().book(id).unwrap().unwrap().link, Some(manga(20)));
+    assert!(h.query_by_label_contains("Linked to Ink & Ember").is_some());
+    // The tab shows it too.
+    act(&mut h, Act::Go(Tab::Library));
+    assert!(h.query_by_label_contains("Linked to Ink & Ember").is_some());
+    act(&mut h, Act::LinkRemove(id));
+    assert_eq!(h.state().bg.store().book(id).unwrap().unwrap().link, None);
+}
+
+#[test]
+fn reaching_the_last_page_asks_once_and_confirming_marks_the_chapter() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    open_linked(&mut h, dir.path(), "Ink Chapter 60", 3, Some(manga(20)));
+    act(&mut h, Act::ReaderMove(1));
+    assert!(h.state().reader.as_ref().unwrap().prompt.is_none());
+    act(&mut h, Act::ReaderMove(1));
+    assert!(h.query_by_label_contains("Mark chapter 60 of Ink & Ember as read?").is_some());
+    assert_eq!(manga_progress(&h, 20).0, 57);
+    click(&mut h, "Mark as read");
+    assert_eq!(manga_progress(&h, 20).0, 60);
+    assert!(h.state().reader.as_ref().unwrap().prompt.is_none());
+    // The usual toast can undo it.
+    click(&mut h, "Undo");
+    assert_eq!(manga_progress(&h, 20).0, 57);
+    // Going away and back to the last page does not ask again.
+    act(&mut h, Act::ReaderPage(0));
+    act(&mut h, Act::ReaderMove(9));
+    assert!(h.state().reader.as_ref().unwrap().prompt.is_none());
+    assert_eq!(manga_progress(&h, 20).0, 57);
+}
+
+#[test]
+fn dismissing_the_question_changes_nothing_and_does_not_ask_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    open_linked(&mut h, dir.path(), "Ink Chapter 60", 2, Some(manga(20)));
+    act(&mut h, Act::ReaderMove(1));
+    click(&mut h, "Not now");
+    assert_eq!(manga_progress(&h, 20).0, 57);
+    act(&mut h, Act::ReaderPage(0));
+    act(&mut h, Act::ReaderPage(1));
+    assert!(h.state().reader.as_ref().unwrap().prompt.is_none());
+}
+
+#[test]
+fn the_automatic_setting_marks_without_asking() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    h.state_mut().s.reader_auto_mark = true;
+    open_linked(&mut h, dir.path(), "Ink Chapter 60", 2, Some(manga(20)));
+    act(&mut h, Act::ReaderMove(1));
+    assert_eq!(manga_progress(&h, 20).0, 60);
+    assert!(h.state().reader.as_ref().unwrap().prompt.is_none());
+    assert!(h.query_by_label("Undo").is_some());
+    // Reading it again does not mark twice.
+    act(&mut h, Act::Back);
+    open_linked(&mut h, dir.path(), "Ink Chapter 60", 2, None);
+    act(&mut h, Act::ReaderPage(0));
+    act(&mut h, Act::ReaderMove(1));
+    assert_eq!(manga_progress(&h, 20).0, 60);
+    assert!(h.state().reader.as_ref().unwrap().prompt.is_none());
+}
+
+#[test]
+fn chapters_already_read_are_not_asked_about_and_volumes_move_the_volumes() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    // Chapter 10 is behind chapter 57.
+    open_linked(&mut h, dir.path(), "Ink Chapter 10", 2, Some(manga(20)));
+    act(&mut h, Act::ReaderMove(1));
+    assert!(h.state().reader.as_ref().unwrap().prompt.is_none());
+    act(&mut h, Act::Back);
+
+    // A volume marks volumes only, and never the chapters.
+    h.state_mut().s.reader_auto_mark = true;
+    open_linked(&mut h, dir.path(), "Ink Vol 9", 2, Some(manga(20)));
+    act(&mut h, Act::ReaderMove(1));
+    assert_eq!(manga_progress(&h, 20), (57, 9));
+}
+
+#[test]
+fn a_book_without_a_number_asks_for_the_next_chapter_and_never_marks_by_itself() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    h.state_mut().s.reader_auto_mark = true;
+    open_linked(&mut h, dir.path(), "Ink", 2, Some(manga(20)));
+    act(&mut h, Act::ReaderMove(1));
+    assert_eq!(manga_progress(&h, 20).0, 57);
+    assert!(h.query_by_label_contains("Mark chapter 58 of Ink & Ember as read?").is_some());
+    click(&mut h, "Mark as read");
+    assert_eq!(manga_progress(&h, 20).0, 58);
+}
+
+#[test]
+fn a_link_to_a_removed_entry_is_broken_and_does_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    let id = open_linked(&mut h, dir.path(), "Ink Chapter 60", 2, Some(manga(20)));
+    act(&mut h, Act::Delete(manga(20)));
+    // The store keeps the link; the screen says it is broken.
+    assert_eq!(h.state().bg.store().book(id).unwrap().unwrap().link, Some(manga(20)));
+    assert!(h.query_by_label_contains("Broken link").is_some());
+    act(&mut h, Act::ReaderMove(1));
+    assert!(h.state().reader.as_ref().unwrap().prompt.is_none());
+    // The link can be replaced.
+    act(&mut h, Act::LinkChoose(id, manga(21)));
+    assert!(h.query_by_label_contains("Linked to Hollow Bell").is_some());
+    act(&mut h, Act::ReaderPage(0));
+    act(&mut h, Act::ReaderMove(1));
+    // Hollow Bell is complete: chapter 60 is behind, nothing to ask.
+    assert!(h.state().reader.as_ref().unwrap().prompt.is_none());
+}
+
+#[test]
+fn a_link_to_another_kind_of_title_is_broken() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    let id = open_linked(&mut h, dir.path(), "Ink Chapter 60", 2, None);
+    h.state().bg.store().link_book(id, Some(r(1, MediaKind::Anime))).unwrap();
+    act(&mut h, Act::Back);
+    open_linked(&mut h, dir.path(), "Ink Chapter 60", 2, None);
+    assert!(matches!(h.state().link_state(Some(r(1, MediaKind::Anime))), kuro_app::app::LinkState::Broken));
+}
+
+#[test]
+fn marking_a_chapter_queues_it_for_the_services_when_signed_in() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    let tokens = kuro_api::Tokens { access: "t".into(), refresh: None, expires_at: i64::MAX, device: None };
+    h.state().bg.api.accept_login(Service::AniList, &UserProfile::default(), &tokens).unwrap();
+    open_linked(&mut h, dir.path(), "Ink Chapter 60", 2, Some(manga(20)));
+    act(&mut h, Act::ReaderMove(1));
+    click(&mut h, "Mark as read");
+    assert_eq!(manga_progress(&h, 20).0, 60);
+    let stored = h.state().bg.store().entry(manga(20)).unwrap().unwrap();
+    assert_eq!(stored.progress, 60);
+    // Offline or not, the change is kept until the service has it.
+    assert!(h.state().unsynced >= 1 || !h.state().bg.store().pending().unwrap().is_empty());
+}
+
+#[test]
+fn the_reader_settings_offer_the_automatic_mark() {
+    let mut h = harness();
+    act(&mut h, Act::Push(Route::Settings(SettingsPage::Reader)));
+    h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Mark chapters as read on the last page")
+        .click();
+    settle(&mut h);
+    assert!(h.state().s.reader_auto_mark);
+}

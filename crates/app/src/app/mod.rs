@@ -36,6 +36,7 @@ mod calendar;
 mod events;
 mod kioku;
 mod library;
+mod mark;
 mod reader;
 mod timers;
 mod views;
@@ -43,6 +44,7 @@ mod window;
 
 use calendar::{GOOGLE_EVERY, google_error};
 pub use library::Shelf;
+pub use mark::{LinkPick, LinkState, Mark};
 pub use reader::{CONTINUOUS_MAX, Prefs as ReaderPrefs, ReaderView, Slot as ReaderSlot, reader_error};
 pub use views::*;
 
@@ -101,6 +103,8 @@ pub struct App {
     reader_id: u64,
     /// The local reading library.
     pub shelf: Shelf,
+    /// The dialog to choose the entry a book is linked to.
+    pub link_pick: Option<LinkPick>,
     /// Newest automatic backup in the chosen folder, once known.
     pub last_backup: Option<String>,
     pub backup_error: Option<String>,
@@ -266,6 +270,7 @@ impl App {
             reader: None,
             reader_id: 0,
             shelf: Shelf::default(),
+            link_pick: None,
             last_backup: None,
             backup_error: None,
             backup_at: 0.0,
@@ -811,6 +816,7 @@ impl eframe::App for App {
         self.time = ctx.input(|i| i.time);
         self.poll(ctx);
         self.apply_acts(ctx);
+        self.reader_end();
         self.settle(ctx);
         self.tick(ctx);
         // A closing window must not lose the page; otherwise writes are spaced out.

@@ -15,6 +15,7 @@ pub fn show(app: &mut App, ctx: &Context) {
     command(app, ctx);
     super::kioku::picker(app, ctx);
     confirm(app, ctx);
+    link_picker(app, ctx);
     toast(app, ctx);
 }
 
@@ -232,6 +233,53 @@ fn confirm(app: &mut App, ctx: &Context) {
         }
     } else {
         app.confirm = Some(c);
+    }
+}
+
+/// Choosing the My Manga entry a book is linked to.
+fn link_picker(app: &mut App, ctx: &Context) {
+    let Some(mut pick) = app.link_pick.take() else { return };
+    let p = app.p;
+    let lang = app.s.title_language;
+    let query = pick.text.trim().to_lowercase();
+    let found: Vec<(kuro_core::MediaRef, String)> = app
+        .library(MediaKind::Manga)
+        .iter()
+        .map(|e| (e.media.media_ref(), e.media.display_title(lang).to_owned()))
+        .filter(|(_, title)| query.is_empty() || title.to_lowercase().contains(&query))
+        .take(50)
+        .collect();
+    let (mut close, mut chosen) = (false, None);
+    let modal = Modal::new(Id::unique("link-picker")).frame(frame(app)).show(ctx, |ui| {
+        ui.set_width(440.0_f32.min((ctx.content_rect().width() - 64.0).max(200.0)));
+        ui.label(RichText::new(t("Choose a title from your list")).font(theme::bold(17.0)));
+        ui.add_space(8.0);
+        let r =
+            ui.add(egui::TextEdit::singleline(&mut pick.text).desired_width(f32::INFINITY).char_limit(200));
+        r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, t("Search your manga")));
+        ui.add_space(8.0);
+        egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 220.0).max(100.0)).show(
+            ui,
+            |ui| {
+                if found.is_empty() {
+                    widgets::dim(ui, &p, t("No manga in your list match."));
+                }
+                for (r, title) in &found {
+                    if widgets::nav_row(ui, &p, icons::LINK, p.tint, title, "", false).clicked() {
+                        chosen = Some(*r);
+                    }
+                }
+            },
+        );
+        ui.add_space(10.0);
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            close = widgets::button(ui, &p, "", t("Cancel"), false).clicked();
+        });
+    });
+    if let Some(r) = chosen {
+        app.act(Act::LinkChoose(pick.book, r));
+    } else if !close && !modal.should_close() {
+        app.link_pick = Some(pick);
     }
 }
 

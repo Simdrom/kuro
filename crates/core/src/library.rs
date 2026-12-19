@@ -145,6 +145,58 @@ pub fn usable_path(path: &Path) -> bool {
     path.is_absolute() && !path.components().any(|c| matches!(c, std::path::Component::ParentDir))
 }
 
+/// What a book stands for in a My Manga entry: one chapter or one volume.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Marker {
+    Chapter(u32),
+    Volume(u32),
+}
+
+/// Reads "chapter 12", "ch. 12", "cap 12" (a chapter) or "vol 3", "volume 3",
+/// "tomo 3", "v3" (a volume) from the title of a book. A title with both
+/// ("Vol 2 Ch 14") counts as the chapter. `None` when no number follows a
+/// keyword: a bare number in a title could be a year or a series name.
+pub fn marker(title: &str) -> Option<Marker> {
+    const CHAPTER: [&str; 7] = ["chapter", "cap", "capitulo", "capítulo", "chapitre", "kapitel", "ch"];
+    const VOLUME: [&str; 7] = ["volume", "volumen", "vol", "tomo", "tome", "band", "v"];
+    let lower = title.to_lowercase();
+    let chars: Vec<char> = lower.chars().collect();
+    let (mut chapter, mut volume) = (None, None);
+    let mut i = 0;
+    while i < chars.len() {
+        let start_ok = i == 0 || !chars[i - 1].is_alphanumeric();
+        if start_ok && chars[i].is_alphabetic() {
+            let mut j = i;
+            while j < chars.len() && chars[j].is_alphabetic() {
+                j += 1;
+            }
+            let word: String = chars[i..j].iter().collect();
+            let mut k = j;
+            while k < chars.len() && matches!(chars[k], ' ' | '.' | '#' | '_' | '-') {
+                k += 1;
+            }
+            let mut end = k;
+            while end < chars.len() && chars[end].is_ascii_digit() {
+                end += 1;
+            }
+            if end > k && end - k <= 5 {
+                let n: u32 = chars[k..end].iter().collect::<String>().parse().unwrap_or(0);
+                if n > 0 {
+                    if CHAPTER.contains(&word.as_str()) {
+                        chapter = chapter.or(Some(n));
+                    } else if VOLUME.contains(&word.as_str()) {
+                        volume = volume.or(Some(n));
+                    }
+                }
+            }
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    chapter.map(Marker::Chapter).or(volume.map(Marker::Volume))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -228,5 +280,27 @@ mod tests {
         assert!(usable_path(&std::env::temp_dir().join("a.cbz")));
         assert_eq!(BookKind::from_key("folder"), Some(BookKind::Folder));
         assert_eq!(BookKind::from_key("x"), None);
+    }
+
+    #[test]
+    fn titles_say_which_chapter_or_volume_they_are() {
+        use Marker::{Chapter, Volume};
+        for (t, m) in [
+            ("Saltmarsh Chapter 12", Some(Chapter(12))),
+            ("Saltmarsh - Ch. 7", Some(Chapter(7))),
+            ("Saltmarsh Cap 003", Some(Chapter(3))),
+            ("Saltmarsh vol 1", Some(Volume(1))),
+            ("Saltmarsh Tomo 04", Some(Volume(4))),
+            ("Saltmarsh v02", Some(Volume(2))),
+            ("Saltmarsh Vol 2 Ch 14", Some(Chapter(14))),
+            ("Saltmarsh 2024", None),
+            ("Saltmarsh", None),
+            ("Chapter", None),
+            ("Chapter 0", None),
+            ("Reverse 5", None),
+            ("Chapter 123456", None),
+        ] {
+            assert_eq!(marker(t), m, "{t}");
+        }
     }
 }

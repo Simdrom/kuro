@@ -443,6 +443,8 @@ pub struct Settings {
     pub reader_fit: ReadFit,
     /// Remember the mode, fit and zoom chosen for each book.
     pub reader_remember: bool,
+    /// Mark a linked chapter as read on reaching its last page, without asking.
+    pub reader_auto_mark: bool,
 }
 
 impl Default for Settings {
@@ -509,6 +511,7 @@ impl Default for Settings {
             reader_mode: ReadMode::default(),
             reader_fit: ReadFit::default(),
             reader_remember: true,
+            reader_auto_mark: false,
         }
     }
 }

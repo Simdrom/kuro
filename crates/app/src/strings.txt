@@ -688,3 +688,21 @@ Library|Biblioteca|Bibliothèque|Bibliothek|Libreria|Bibliotek|라이브러리
 Remember the view of each book|Recordar la vista de cada libro|Mémoriser l’affichage de chaque livre|Ansicht jedes Buchs merken|Ricorda la visualizzazione di ogni libro|Husk visningen for hver bok|책마다 보기 방식 기억
 Books in your library|Libros en tu biblioteca|Livres dans ta bibliothèque|Bücher in deiner Bibliothek|Libri nella tua libreria|Bøker i biblioteket ditt|라이브러리의 책
 Open My Reading|Abrir Mi lectura|Ouvrir Ma lecture|Meine Lektüre öffnen|Apri Le mie letture|Åpne Min lesing|내 독서 열기
+Book linked to your list|Libro enlazado a tu lista|Livre lié à ta liste|Buch mit deiner Liste verknüpft|Libro collegato alla tua lista|Bok koblet til listen din|책을 목록에 연결했습니다
+Link removed|Vínculo quitado|Lien retiré|Verknüpfung entfernt|Collegamento rimosso|Koblingen er fjernet|연결을 제거했습니다
+The linked title is no longer in your list.|El título enlazado ya no está en tu lista.|Le titre lié n’est plus dans ta liste.|Der verknüpfte Titel ist nicht mehr in deiner Liste.|Il titolo collegato non è più nella tua lista.|Den koblede tittelen er ikke lenger i listen din.|연결된 작품이 더 이상 목록에 없습니다.
+Link to My Manga…|Enlazar con My Manga…|Lier à My Manga…|Mit My Manga verknüpfen…|Collega a My Manga…|Koble til My Manga…|My Manga에 연결…
+Change link|Cambiar vínculo|Changer le lien|Verknüpfung ändern|Cambia collegamento|Endre kobling|연결 변경
+Remove link|Quitar vínculo|Retirer le lien|Verknüpfung entfernen|Rimuovi collegamento|Fjern kobling|연결 제거
+Linked to {}|Enlazado a {}|Lié à {}|Verknüpft mit {}|Collegato a {}|Koblet til {}|{}에 연결됨
+Broken link: that title is not in your list|Vínculo roto: ese título no está en tu lista|Lien rompu : ce titre n’est pas dans ta liste|Defekte Verknüpfung: Dieser Titel ist nicht in deiner Liste|Collegamento interrotto: quel titolo non è nella tua lista|Ødelagt kobling: den tittelen er ikke i listen din|끊어진 연결: 이 작품이 목록에 없습니다
+Mark chapter {} of {} as read?|¿Marcar el capítulo {} de {} como leído?|Marquer le chapitre {} de {} comme lu ?|Kapitel {} von {} als gelesen markieren?|Segnare il capitolo {} di {} come letto?|Markere kapittel {} av {} som lest?|{}화({})를 읽음으로 표시할까요?
+Mark volume {} of {} as read?|¿Marcar el volumen {} de {} como leído?|Marquer le tome {} de {} comme lu ?|Band {} von {} als gelesen markieren?|Segnare il volume {} di {} come letto?|Markere bind {} av {} som lest?|{}권({})을 읽음으로 표시할까요?
+Mark as read|Marcar como leído|Marquer comme lu|Als gelesen markieren|Segna come letto|Merk som lest|읽음으로 표시
+Not now|Ahora no|Pas maintenant|Jetzt nicht|Non ora|Ikke nå|나중에
+Choose a title from your list|Elige un título de tu lista|Choisis un titre de ta liste|Wähle einen Titel aus deiner Liste|Scegli un titolo dalla tua lista|Velg en tittel fra listen din|목록에서 작품 선택
+Search your manga|Buscar en tu manga|Rechercher dans tes mangas|In deinen Mangas suchen|Cerca nei tuoi manga|Søk i mangaene dine|내 만화 검색
+No manga in your list match.|Ningún manga de tu lista coincide.|Aucun manga de ta liste ne correspond.|Kein Manga in deiner Liste passt.|Nessun manga nella tua lista corrisponde.|Ingen manga i listen din passer.|일치하는 만화가 목록에 없습니다.
+Mark chapters as read on the last page|Marcar capítulos como leídos en la última página|Marquer les chapitres comme lus à la dernière page|Kapitel auf der letzten Seite als gelesen markieren|Segna i capitoli come letti all’ultima pagina|Merk kapitler som lest på siste side|마지막 페이지에서 챕터를 읽음으로 표시
+Remove the link of {}|Quitar el vínculo de {}|Retirer le lien de {}|Verknüpfung von {} entfernen|Rimuovi il collegamento di {}|Fjern koblingen til {}|{}의 연결 제거
+Link {} to My Manga|Enlazar {} con My Manga|Lier {} à My Manga|{} mit My Manga verknüpfen|Collega {} a My Manga|Koble {} til My Manga|{}을(를) My Manga에 연결
