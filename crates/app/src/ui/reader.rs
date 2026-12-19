@@ -36,7 +36,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 fn toolbar(app: &mut App, ui: &mut Ui, title: &str, page: usize, total: usize, prefs: Prefs, rtl: bool) {
     let p = app.p;
     // How wide the controls were last frame: the title takes what is left.
-    let width_id = egui::Id::new("reader-controls-width");
+    let width_id = egui::Id::unique("reader-controls-width");
     ui.horizontal(|ui| {
         ui.set_min_height(36.0);
         if widgets::icon_button(ui, &p, icons::CARET_LEFT, t("Close")).clicked() {
@@ -431,7 +431,7 @@ fn surface(ui: &Ui, r: &egui::Response, title: &str, page: usize, total: usize) 
     let name = format!("{title}, {}", tf("Page {} of {}", &[&(page + 1), &total]));
     widgets::label_a11y(r, Role::Image, &name);
     let ctx = ui.ctx();
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new("reader-surface"), r.id));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("reader-surface"), r.id));
     if r.has_focus() {
         let filter =
             egui::EventFilter { horizontal_arrows: true, vertical_arrows: true, ..Default::default() };
@@ -453,7 +453,7 @@ fn keys_ok(ctx: &egui::Context) -> bool {
     if ctx.text_edit_focused() {
         return false;
     }
-    let surface = ctx.data(|d| d.get_temp::<egui::Id>(egui::Id::new("reader-surface")));
+    let surface = ctx.data(|d| d.get_temp::<egui::Id>(egui::Id::unique("reader-surface")));
     ctx.memory(|m| m.focused()).is_none_or(|f| Some(f) == surface)
 }
 

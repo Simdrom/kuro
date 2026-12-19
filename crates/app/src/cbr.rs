@@ -211,7 +211,8 @@ mod tests {
     #[test]
     fn folders_made_on_windows_keep_their_pages() {
         let img = png();
-        for version in [ArchiveVersion::Rar29] {
+        {
+            let version = ArchiveVersion::Rar29;
             let dir = tempfile::tempdir().unwrap();
             let path = archive(
                 dir.path(),

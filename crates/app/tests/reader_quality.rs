@@ -50,7 +50,7 @@ fn wait(h: &mut H, done: impl Fn(&App) -> bool) {
         }
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    panic!("the reader did not get there");
+    unreachable!("the reader did not get there");
 }
 
 fn open(h: &mut H, path: PathBuf) {
@@ -87,7 +87,7 @@ fn tab_to(h: &mut H, label: &str) -> Vec<String> {
             return seen;
         }
     }
-    panic!("Tab never reached {label}: {seen:?}");
+    unreachable!("Tab never reached {label}: {seen:?}");
 }
 
 fn page_of(h: &H) -> usize {
@@ -458,5 +458,25 @@ fn a_book_with_thousands_of_pages_keeps_few_textures() {
         let r = h.state().reader.as_ref().unwrap();
         assert!(r.slots.len() <= kuro_app::app::CONTINUOUS_MAX, "{} slots", r.slots.len());
         assert!(r.sizes.len() <= 3000);
+    }
+}
+
+#[test]
+fn the_reader_bar_fits_reasonable_windows_and_stays_in_order() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    open(&mut h, comic(dir.path(), "A rather long title for a chapter of a comic that goes on", 3));
+    for w in [760.0, 1000.0, 1700.0] {
+        h.set_size(egui::vec2(w, 700.0));
+        settle(&mut h);
+        settle(&mut h);
+        let mut xs = Vec::new();
+        for name in ["Close", "Zoom out", "Zoom in", "Previous page", "Next page"] {
+            let r = h.get_by_label(name).rect();
+            assert!(r.left() >= -1.0 && r.right() <= w + 1.0, "{name} sticks out at {w}: {r:?}");
+            xs.push(r.left());
+        }
+        // Left to right: Close, then zoom out < zoom in < previous < next.
+        assert!(xs.windows(2).all(|p| p[0] < p[1]), "{xs:?} at {w}");
     }
 }

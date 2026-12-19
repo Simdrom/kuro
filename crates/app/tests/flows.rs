@@ -1463,13 +1463,13 @@ fn a_comic_opens_and_pages_stop_at_the_ends() {
             .as_ref()
             .is_some_and(|r| matches!(r.slots.get(&0), Some(kuro_app::app::ReaderSlot::Ready(_))))
     });
-    assert!(h.query_by_label_contains("1 / 3").is_some());
+    assert!(h.query_by_label("Page 1 of 3").is_some());
     act(&mut h, Act::ReaderMove(1));
-    assert!(h.query_by_label_contains("2 / 3").is_some());
+    assert!(h.query_by_label("Page 2 of 3").is_some());
     act(&mut h, Act::ReaderMove(5));
-    assert!(h.query_by_label_contains("3 / 3").is_some());
+    assert!(h.query_by_label("Page 3 of 3").is_some());
     act(&mut h, Act::ReaderMove(-9));
-    assert!(h.query_by_label_contains("1 / 3").is_some());
+    assert!(h.query_by_label("Page 1 of 3").is_some());
     act(&mut h, Act::Back);
     assert!(h.state().reader.is_none());
     assert!(h.state().routes.is_empty());
@@ -1507,9 +1507,9 @@ fn right_to_left_turns_pages_the_other_way_round() {
     assert_eq!(h.state().reader.as_ref().unwrap().prefs.mode, ReadMode::PagedRtl);
     // The arrow on the right goes back, the one on the left goes on.
     click(&mut h, "Previous page");
-    assert!(h.query_by_label_contains("1 / 5").is_some());
+    assert!(h.query_by_label("Page 1 of 5").is_some());
     click(&mut h, "Next page");
-    assert!(h.query_by_label_contains("2 / 5").is_some());
+    assert!(h.query_by_label("Page 2 of 5").is_some());
     let r = h.state().reader.as_ref().unwrap();
     assert!(r.slots.len() <= 3, "paged keeps a page and its neighbours");
 }
@@ -1538,7 +1538,7 @@ fn continuous_mode_scrolls_and_keeps_few_pages_in_memory() {
     assert!(r.slots.len() <= kuro_app::app::CONTINUOUS_MAX, "{} pages alive", r.slots.len());
     assert!(r.slots.keys().all(|&i| (28..=34).contains(&i)));
     act(&mut h, Act::ReaderPage(999));
-    assert!(h.query_by_label_contains("60 / 60").is_some());
+    assert!(h.query_by_label("Page 60 of 60").is_some());
 }
 
 #[test]
@@ -1556,7 +1556,7 @@ fn fit_and_zoom_change_without_losing_the_page() {
     act(&mut h, Act::ReaderZoom(0.0));
     assert_eq!(h.state().reader.as_ref().unwrap().prefs.zoom, 1.0);
     act(&mut h, Act::ReaderFit(ReadFit::Actual));
-    assert!(h.query_by_label_contains("1 / 3").is_some());
+    assert!(h.query_by_label("Page 1 of 3").is_some());
 }
 
 #[test]
@@ -1605,7 +1605,7 @@ fn a_book_is_remembered_with_its_page_and_view_and_resumes() {
     wait(&mut h, |a| a.reader.is_some());
     let r = h.state().reader.as_ref().unwrap();
     assert_eq!((r.page, r.prefs.mode, r.prefs.fit), (3, ReadMode::PagedRtl, ReadFit::Width));
-    assert!(h.query_by_label_contains("4 / 5").is_some());
+    assert!(h.query_by_label("Page 4 of 5").is_some());
 }
 
 #[test]

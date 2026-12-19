@@ -363,15 +363,15 @@ mod tests {
         let img = image::RgbaImage::from_pixel(5_000, 6_000, image::Rgba([1, 2, 3, 255]));
         let mut out = Vec::new();
         img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).unwrap();
-        let [w, h] = decode(&out).unwrap().size();
+        let [w, h] = decode(&out).unwrap().resolution();
         assert_eq!(w.max(h), MAX_SIDE as usize);
         // A very long strip keeps its proportions.
         let strip = image::RgbaImage::from_pixel(100, 9_000, image::Rgba([1, 2, 3, 255]));
         let mut out = Vec::new();
         strip.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).unwrap();
-        let [w, h] = decode(&out).unwrap().size();
+        let [w, h] = decode(&out).unwrap().resolution();
         assert_eq!(h, MAX_SIDE as usize);
-        assert!(w >= 40 && w <= 50, "{w}");
+        assert!((40..=50).contains(&w), "{w}");
     }
     #[test]
     fn too_many_entries_are_refused() {

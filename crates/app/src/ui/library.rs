@@ -9,11 +9,12 @@ use crate::{icons, theme, widgets};
 
 pub fn show(app: &mut App, ui: &mut Ui) {
     let p = app.p;
-    // Heading first, then the buttons from left to right, so Tab follows the eye.
+    // The heading, then the buttons from left to right (wrapping when narrow), so Tab follows the eye.
     ui.horizontal(|ui| {
         ui.set_min_height(36.0);
         super::heading(ui, &p, super::tab_label(Tab::Library));
-        ui.add_space(12.0);
+    });
+    ui.horizontal_wrapped(|ui| {
         if widgets::button(ui, &p, icons::PLUS, t("Add a file"), true).clicked() {
             app.act(Act::LibraryAdd(false));
         }
