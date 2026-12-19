@@ -114,10 +114,12 @@ impl Backend {
     pub fn pick_comic(&self) {
         let reply = self.reply();
         std::thread::spawn(move || {
-            let Some(path) = rfd::FileDialog::new().add_filter("CBZ", &["cbz", "zip"]).pick_file() else {
+            let Some(path) =
+                rfd::FileDialog::new().add_filter("Comics", &["cbz", "zip", "cbr", "rar"]).pick_file()
+            else {
                 return;
             };
-            reply.send(Event::ComicOpened(crate::cbz::open(&path)));
+            reply.send(Event::ComicOpened(crate::cbz::open_book(&path)));
         });
     }
 
@@ -133,7 +135,7 @@ impl Backend {
             let bytes = if path.is_dir() {
                 crate::folder::read_page(&path, &name)
             } else {
-                crate::cbz::read_page(&path, &name)
+                crate::cbz::read_book_page(&path, &name)
             };
             let image = bytes.and_then(|b| crate::cbz::decode(&b));
             reply.send(Event::ComicPage { id, index, image });
@@ -157,7 +159,7 @@ impl Backend {
 
 /// A book is an archive file or a folder of images.
 fn open_book(path: &std::path::Path) -> Result<crate::cbz::Book, crate::cbz::Error> {
-    if path.is_dir() { crate::folder::open(path) } else { crate::cbz::open(path) }
+    if path.is_dir() { crate::folder::open(path) } else { crate::cbz::open_book(path) }
 }
 
 fn run_backup(

@@ -2,6 +2,7 @@
 
 pub mod app;
 pub mod backend;
+pub mod cbr;
 pub mod cbz;
 pub mod confetti;
 pub mod folder;
