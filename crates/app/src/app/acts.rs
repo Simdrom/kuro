@@ -61,6 +61,11 @@ impl App {
                     .any(|b| b.id == id && b.kind == kuro_core::library::BookKind::Folder);
                 self.bg.locate_book(id, folder);
             }
+            Act::LinkBook(book) => self.link_pick = Some(LinkPick { book, text: String::new() }),
+            Act::LinkChoose(book, to) => self.book_link(book, Some(to)),
+            Act::LinkRemove(book) => self.book_link(book, None),
+            Act::LinkCancel => self.link_pick = None,
+            Act::MarkAnswer(yes) => self.mark_answer(yes),
             Act::ReaderMove(n) => {
                 if let Some(r) = &mut self.reader {
                     r.go(n);

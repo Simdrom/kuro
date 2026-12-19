@@ -120,6 +120,12 @@ pub struct ReaderView {
     id: u64,
     /// The row of this book in the library, when it has one.
     pub book_id: Option<i64>,
+    /// The My Manga entry the book is linked to; it may no longer exist.
+    pub link: Option<MediaRef>,
+    /// Asking to mark the chapter read.
+    pub prompt: Option<super::mark::Mark>,
+    /// The end of this reading was already dealt with; see `mark`.
+    pub ended: bool,
     /// What the library has for this book now.
     saved: (usize, Prefs),
     /// When what is shown first differed from `saved`.
@@ -139,6 +145,9 @@ impl ReaderView {
             visible: (0, 0),
             id,
             book_id: None,
+            link: None,
+            prompt: None,
+            ended: false,
             saved: (0, prefs),
             changed_at: None,
         }
@@ -229,6 +238,9 @@ impl App {
                     view.book_id = Some(b.id);
                     view.set(b.last_page as usize);
                     view.saved = (view.page, view.prefs);
+                    view.link = b.link;
+                    // Opened where it was finished: that was dealt with then.
+                    view.ended = view.book.pages.len() > 1 && view.page + 1 >= view.book.pages.len();
                 }
                 self.reader = Some(view);
                 self.shelf_load();

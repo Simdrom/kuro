@@ -1,11 +1,12 @@
 //! The local comic reader: one page at a time, fitted to the window.
 
 use eframe::egui::{self, Color32, CursorIcon, Key, Rect, RichText, Role, Sense, Ui, pos2, vec2};
+use kuro_core::library::Marker;
 use kuro_core::settings::{ReadFit, ReadMode};
 
 use super::rows;
-use crate::app::{Act, App, ReaderSlot};
-use crate::i18n::t;
+use crate::app::{Act, App, LinkState, ReaderSlot};
+use crate::i18n::{t, tf};
 use crate::widgets::{card, section, select_row, separator};
 use crate::{icons, theme, widgets};
 
@@ -69,6 +70,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         });
     });
     ui.add_space(4.0);
+    link_bar(app, ui);
     let rect = ui.available_rect_before_wrap();
     if ui.rect_contains_pointer(rect) {
         let z = ui.input(|i| i.zoom_delta());
@@ -81,6 +83,56 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     } else {
         paged(app, ui, rect, &title, rtl);
     }
+}
+
+/// Where the book is linked, and the question of marking the chapter read.
+fn link_bar(app: &mut App, ui: &mut Ui) {
+    let p = app.p;
+    let Some(view) = &app.reader else { return };
+    let (Some(book), link, prompt) = (view.book_id, view.link, view.prompt.clone()) else { return };
+    let lang = app.s.title_language;
+    let state = app.link_state(link);
+    let name =
+        |app: &App, r| app.link_entry(r).map(|e| e.media.display_title(lang).to_owned()).unwrap_or_default();
+    if let Some(m) = prompt {
+        let what = name(app, m.entry);
+        let text = match m.marker {
+            Marker::Chapter(n) => tf("Mark chapter {} of {} as read?", &[&n, &what]),
+            Marker::Volume(n) => tf("Mark volume {} of {} as read?", &[&n, &what]),
+        };
+        widgets::card(ui, &p, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(text).color(p.text));
+                if widgets::button(ui, &p, icons::CHECK, t("Mark as read"), true).clicked() {
+                    app.act(Act::MarkAnswer(true));
+                }
+                if widgets::button(ui, &p, "", t("Not now"), false).clicked() {
+                    app.act(Act::MarkAnswer(false));
+                }
+            });
+        });
+        ui.add_space(4.0);
+    }
+    ui.horizontal(|ui| {
+        match state {
+            LinkState::None => {}
+            LinkState::Entry(e) => {
+                let title = e.media.display_title(lang);
+                widgets::dim(ui, &p, tf("Linked to {}", &[&title]));
+            }
+            LinkState::Broken => {
+                ui.label(RichText::new(t("Broken link: that title is not in your list")).color(p.red));
+            }
+        }
+        let label = if link.is_some() { t("Change link") } else { t("Link to My Manga…") };
+        if widgets::button(ui, &p, icons::LINK, label, false).clicked() {
+            app.act(Act::LinkBook(book));
+        }
+        if link.is_some() && widgets::button(ui, &p, icons::X, t("Remove link"), false).clicked() {
+            app.act(Act::LinkRemove(book));
+        }
+    });
+    ui.add_space(4.0);
 }
 
 /// The names of the modes and fits, as shown in the reader and in Settings.
@@ -119,6 +171,9 @@ pub fn settings(app: &mut App, ui: &mut Ui) {
         separator(ui, &p);
         let label = t("Remember the view of each book");
         widgets::toggle_row(ui, &p, icons::ARROWS_OUT_SIMPLE, label, &mut s.reader_remember);
+        separator(ui, &p);
+        let label = t("Mark chapters as read on the last page");
+        widgets::toggle_row(ui, &p, icons::CHECK, label, &mut s.reader_auto_mark);
     });
     section(ui, &p, t("Library"));
     card(ui, &p, |ui| {

@@ -126,6 +126,13 @@ pub enum Act {
     LibraryMove(i64, std::path::PathBuf),
     /// Asks where a missing book is now.
     LibraryLocate(i64),
+    /// Opens the choice of the entry to link a book to.
+    LinkBook(i64),
+    LinkChoose(i64, MediaRef),
+    LinkRemove(i64),
+    LinkCancel,
+    /// Answers the question of marking the chapter read.
+    MarkAnswer(bool),
     /// Moves the open comic by this many pages.
     ReaderMove(isize),
     ReaderPage(usize),
