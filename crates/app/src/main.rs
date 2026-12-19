@@ -73,7 +73,7 @@ fn run(hidden: bool, link: Option<String>, profile: Option<String>) -> Result<()
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Kuro")
+            .with_title(kuro_app::window_title())
             .with_app_id(system::APP_ID)
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size(min_size())

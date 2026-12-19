@@ -1004,7 +1004,12 @@ fn about(app: &mut App, ui: &mut Ui) {
     let p = app.p;
     section(ui, &p, "Kuro");
     card(ui, &p, |ui| {
-        widgets::fact(ui, &p, t("Version"), env!("CARGO_PKG_VERSION"));
+        let version = if crate::is_debug() {
+            format!("{} (DEBUG)", env!("CARGO_PKG_VERSION"))
+        } else {
+            env!("CARGO_PKG_VERSION").to_owned()
+        };
+        widgets::fact(ui, &p, t("Version"), &version);
         separator(ui, &p);
         row(ui, &p, icons::GLOBE, t("Website"), |ui| {
             if widgets::button(ui, &p, icons::ARROW_SQUARE_OUT, t("Open"), false).clicked() {
