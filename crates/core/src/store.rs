@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use thiserror::Error;
 
 use crate::kioku::{Platform, WatchedItem};
+use crate::library::{Book, BookKind, MAX_MODE_LEN, NewBook};
 use crate::model::{ListEntry, Media, MediaKind, MediaRef, Service};
 use crate::settings::Settings;
 
@@ -72,7 +73,7 @@ pub struct Store {
 }
 
 /// Version of the database layout. A database from a newer one cannot be opened.
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 const BACKUP_FORMAT: u32 = 1;
 
 impl Store {
@@ -145,7 +146,95 @@ impl Store {
                  COMMIT;",
             )?;
         }
+        if version < 4 {
+            // Local reading library. `link_*` stay empty until a book is tied to a My Manga
+            // entry; `mode` is the reader's own key for the mode chosen for this book.
+            db.execute_batch(
+                "BEGIN;
+                 CREATE TABLE books(id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL UNIQUE,
+                    kind TEXT NOT NULL, title TEXT NOT NULL, pages INTEGER NOT NULL,
+                    last_page INTEGER NOT NULL DEFAULT 0, mode TEXT, size INTEGER,
+                    link_service TEXT, link_kind TEXT, link_id INTEGER,
+                    added_at INTEGER NOT NULL, opened_at INTEGER NOT NULL);
+                 PRAGMA user_version=4;
+                 COMMIT;",
+            )?;
+        }
         Ok(Self { db })
+    }
+
+    // Local library
+
+    /// Adds a book, or refreshes the one already stored for that path (keeping the
+    /// place in it, within the new page count). Counts as opened at `now`.
+    pub fn add_book(&self, b: &NewBook, now: i64) -> Result<Book> {
+        let path = path_text(&b.path);
+        let title: String = b.title.chars().take(300).collect();
+        self.db.execute(
+            "INSERT INTO books(path,kind,title,pages,size,added_at,opened_at) VALUES(?1,?2,?3,?4,?5,?6,?6)
+             ON CONFLICT(path) DO UPDATE SET kind=?2, title=?3, pages=?4, size=?5, opened_at=?6,
+                last_page=MIN(last_page, MAX(?4-1,0))",
+            params![path, b.kind.key(), title, b.pages, b.size.and_then(|n| i64::try_from(n).ok()), now],
+        )?;
+        self.book_by_path(&b.path)?.ok_or(StoreError::Db(rusqlite::Error::QueryReturnedNoRows))
+    }
+
+    /// Books, the most recently read first.
+    pub fn books(&self) -> Result<Vec<Book>> {
+        let mut q = self.db.prepare_cached(&format!("{BOOK_SELECT} ORDER BY opened_at DESC, id DESC"))?;
+        let rows = q.query_map([], read_book)?;
+        // A row from a damaged file is skipped rather than blocking the library.
+        Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?.into_iter().flatten().collect())
+    }
+
+    pub fn book(&self, id: i64) -> Result<Option<Book>> {
+        let r = self.db.query_row(&format!("{BOOK_SELECT} WHERE id=?1"), [id], read_book).optional()?;
+        Ok(r.flatten())
+    }
+
+    pub fn book_by_path(&self, path: &Path) -> Result<Option<Book>> {
+        let r = self.db.query_row(&format!("{BOOK_SELECT} WHERE path=?1"), [path_text(path)], read_book);
+        Ok(r.optional()?.flatten())
+    }
+
+    /// Remembers the last page read (clamped to the book) and bumps it to the top.
+    pub fn set_book_page(&self, id: i64, page: u32, now: i64) -> Result<()> {
+        self.db.execute(
+            "UPDATE books SET last_page=MIN(?2, MAX(pages-1,0)), opened_at=?3 WHERE id=?1",
+            params![id, page, now],
+        )?;
+        Ok(())
+    }
+
+    /// Sets the reading mode of one book; `None` goes back to the default.
+    /// Returns false when the key is too long to be one.
+    pub fn set_book_mode(&self, id: i64, mode: Option<&str>) -> Result<bool> {
+        if mode.is_some_and(|m| m.is_empty() || m.chars().count() > MAX_MODE_LEN) {
+            return Ok(false);
+        }
+        self.db.execute("UPDATE books SET mode=?2 WHERE id=?1", params![id, mode])?;
+        Ok(true)
+    }
+
+    /// Ties a book to a My Manga entry, or unties it.
+    pub fn link_book(&self, id: i64, to: Option<MediaRef>) -> Result<()> {
+        self.db.execute(
+            "UPDATE books SET link_service=?2, link_kind=?3, link_id=?4 WHERE id=?1",
+            params![id, to.map(|m| m.service.key()), to.map(|m| m.kind.key()), to.map(|m| m.id as i64)],
+        )?;
+        Ok(())
+    }
+
+    /// Points a book at its new place after it was moved. Fails if another book has it.
+    pub fn move_book(&self, id: i64, path: &Path) -> Result<()> {
+        self.db.execute("UPDATE books SET path=?2 WHERE id=?1", params![id, path_text(path)])?;
+        Ok(())
+    }
+
+    /// Removes a book from the library; the file is not touched.
+    pub fn delete_book(&self, id: i64) -> Result<()> {
+        self.db.execute("DELETE FROM books WHERE id=?1", [id])?;
+        Ok(())
     }
 
     // Settings
@@ -507,6 +596,49 @@ impl Store {
     }
 }
 
+const BOOK_SELECT: &str = "SELECT id,path,kind,title,pages,last_page,mode,size,link_service,link_kind,link_id,\
+    added_at,opened_at FROM books";
+
+/// Paths are kept as text; one that is not valid Unicode is stored lossily.
+fn path_text(p: &Path) -> String {
+    p.to_string_lossy().into_owned()
+}
+
+/// `None` when the row cannot be a book (unknown kind). Values are clamped: the
+/// file is untrusted, so the last page is always inside the book.
+fn read_book(r: &rusqlite::Row<'_>) -> rusqlite::Result<Option<Book>> {
+    let kind: String = r.get(2)?;
+    let pages = r.get::<_, i64>(4)?.clamp(0, i64::from(u32::MAX)) as u32;
+    let last = r.get::<_, i64>(5)?.clamp(0, i64::from(u32::MAX)) as u32;
+    let mode: Option<String> = r.get(6)?;
+    let link = match (
+        r.get::<_, Option<String>>(8)?,
+        r.get::<_, Option<String>>(9)?,
+        r.get::<_, Option<i64>>(10)?,
+    ) {
+        (Some(s), Some(k), Some(id)) if id > 0 => {
+            let service = Service::ALL.into_iter().find(|x| x.key() == s);
+            let kind = MediaKind::ALL.into_iter().find(|x| x.key() == k);
+            service.zip(kind).map(|(service, kind)| MediaRef { service, kind, id: id as u64 })
+        }
+        _ => None,
+    };
+    let Some(kind) = BookKind::from_key(&kind) else { return Ok(None) };
+    Ok(Some(Book {
+        id: r.get(0)?,
+        path: r.get::<_, String>(1)?.into(),
+        kind,
+        title: r.get(3)?,
+        pages,
+        last_page: last.min(pages.saturating_sub(1)),
+        mode: mode.filter(|m| m.chars().count() <= MAX_MODE_LEN),
+        link,
+        size: r.get::<_, Option<i64>>(7)?.and_then(|n| u64::try_from(n).ok()),
+        added_at: r.get(11)?,
+        opened_at: r.get(12)?,
+    }))
+}
+
 fn put_entry(db: &Connection, e: &ListEntry) -> Result<()> {
     let m = e.media.media_ref();
     db.execute(
@@ -721,7 +853,8 @@ mod tests {
         assert_eq!(s.entry(entry(1, 0).media.media_ref()).unwrap().unwrap().progress, 4);
         assert!(s.kioku_known(Service::AniList, Platform::Crunchyroll).unwrap().is_empty());
         let v: i64 = s.db.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-        assert_eq!(v, 3);
+        assert_eq!(v, SCHEMA_VERSION);
+        assert!(s.books().unwrap().is_empty());
         assert!(s.kioku_chosen(Service::AniList, Platform::Netflix).unwrap().is_empty());
     }
 
@@ -777,6 +910,91 @@ mod tests {
         assert_eq!(got.get("k").map(|m| m.id), Some(7));
         assert!(s.kioku_chosen(Service::Mal, Platform::Netflix).unwrap().is_empty());
         assert!(s.kioku_chosen(Service::AniList, Platform::Crunchyroll).unwrap().is_empty());
+    }
+
+    fn new_book(path: &str, pages: u32) -> NewBook {
+        NewBook { path: path.into(), kind: BookKind::Archive, title: "Vol 1".into(), pages, size: Some(10) }
+    }
+
+    #[test]
+    fn books_keep_their_place_and_order() {
+        let s = Store::in_memory().unwrap();
+        let a = s.add_book(&new_book("/m/a.cbz", 20), 10).unwrap();
+        let b = s.add_book(&new_book("/m/b.cbz", 5), 20).unwrap();
+        assert_eq!((a.last_page, a.added_at, a.mode.clone(), a.link), (0, 10, None, None));
+        assert_eq!(s.books().unwrap().iter().map(|x| x.id).collect::<Vec<_>>(), [b.id, a.id]);
+        s.set_book_page(a.id, 7, 30).unwrap();
+        assert_eq!(s.books().unwrap()[0].id, a.id);
+        assert_eq!(s.book(a.id).unwrap().unwrap().last_page, 7);
+        // Past the end stays on the last page.
+        s.set_book_page(b.id, 99, 31).unwrap();
+        assert!(s.book(b.id).unwrap().unwrap().finished());
+        assert_eq!(s.book(b.id).unwrap().unwrap().last_page, 4);
+        // Adding the same path again refreshes it instead of duplicating it.
+        let again = s.add_book(&new_book("/m/a.cbz", 5), 40).unwrap();
+        assert_eq!((again.id, again.last_page, again.pages, again.added_at), (a.id, 4, 5, 10));
+        assert_eq!(s.books().unwrap().len(), 2);
+        s.delete_book(a.id).unwrap();
+        assert!(s.book(a.id).unwrap().is_none());
+        assert!(s.book_by_path(Path::new("/m/b.cbz")).unwrap().is_some());
+    }
+
+    #[test]
+    fn book_mode_link_and_move() {
+        let s = Store::in_memory().unwrap();
+        let a = s.add_book(&new_book("/m/a.cbz", 3), 1).unwrap();
+        assert!(s.set_book_mode(a.id, Some("rtl")).unwrap());
+        assert!(!s.set_book_mode(a.id, Some(&"x".repeat(MAX_MODE_LEN + 1))).unwrap());
+        assert!(!s.set_book_mode(a.id, Some("")).unwrap());
+        assert_eq!(s.book(a.id).unwrap().unwrap().mode.as_deref(), Some("rtl"));
+        let m = MediaRef { service: Service::AniList, kind: MediaKind::Manga, id: 42 };
+        s.link_book(a.id, Some(m)).unwrap();
+        assert_eq!(s.book(a.id).unwrap().unwrap().link, Some(m));
+        s.link_book(a.id, None).unwrap();
+        assert_eq!(s.book(a.id).unwrap().unwrap().link, None);
+        s.move_book(a.id, Path::new("/n/a.cbz")).unwrap();
+        assert_eq!(s.book_by_path(Path::new("/n/a.cbz")).unwrap().unwrap().id, a.id);
+        let b = s.add_book(&new_book("/m/b.cbz", 3), 2).unwrap();
+        assert!(s.move_book(b.id, Path::new("/n/a.cbz")).is_err());
+    }
+
+    #[test]
+    fn damaged_book_rows_are_clamped_or_skipped() {
+        let s = Store::in_memory().unwrap();
+        let ok = s.add_book(&new_book("/m/a.cbz", 4), 1).unwrap();
+        s.db.execute(
+            "UPDATE books SET last_page=9999999999, mode=?2, link_service='nope', link_kind='manga', link_id=3
+             WHERE id=?1",
+            params![ok.id, "y".repeat(500)],
+        )
+        .unwrap();
+        s.db.execute(
+            "INSERT INTO books(path,kind,title,pages,added_at,opened_at) VALUES('/z','weird','t',-5,0,0)",
+            [],
+        )
+        .unwrap();
+        let got = s.books().unwrap();
+        assert_eq!(got.len(), 1);
+        assert_eq!((got[0].last_page, got[0].mode.clone(), got[0].link), (3, None, None));
+    }
+
+    #[test]
+    fn version_three_databases_gain_the_books_table() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("t.db");
+        {
+            let s = Store::open(&path).unwrap();
+            s.put_entry(&entry(1, 4)).unwrap();
+            s.db.execute_batch("DROP TABLE books; PRAGMA user_version=3;").unwrap();
+        }
+        assert_eq!(Store::schema_of(&path).unwrap(), Some(3));
+        let s = Store::open(&path).unwrap();
+        assert_eq!(Store::schema_of(&path).unwrap(), Some(SCHEMA_VERSION));
+        assert_eq!(s.entry(entry(1, 0).media.media_ref()).unwrap().unwrap().progress, 4);
+        let b = s.add_book(&new_book("/m/a.cbz", 2), 1).unwrap();
+        drop(s);
+        // Opening again does not touch the books.
+        assert_eq!(Store::open(&path).unwrap().books().unwrap(), [b]);
     }
 
     #[test]

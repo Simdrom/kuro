@@ -4,6 +4,7 @@ pub mod backup;
 pub mod calendar;
 pub mod friends;
 pub mod kioku;
+pub mod library;
 pub mod links;
 pub mod list;
 pub mod model;
