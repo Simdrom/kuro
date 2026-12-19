@@ -187,6 +187,9 @@ impl App {
             Event::Image { url, image } => self.tex.insert(ctx, url, image),
             Event::ImageCacheSize(n) => self.image_bytes = Some(n),
             Event::ComicOpened(r) => self.reader_opened(r),
+            Event::BookAdded(r) => self.book_added(r),
+            Event::LibraryStatus(r) => self.shelf_status(r),
+            Event::BookLocated { id, path } => self.book_move(id, &path),
             Event::ComicPage { id, index, image } => self.reader_page(ctx, id, index, image),
             Event::ImportText(r) => match r {
                 Ok(json) => {

@@ -50,6 +50,17 @@ impl App {
             }
             Act::OpenReader => self.bg.pick_comic(),
             Act::OpenReaderFile(path) => self.open_reader(path),
+            Act::LibraryAdd(folder) => self.bg.pick_book(folder),
+            Act::LibraryRemove(id) => self.book_remove(id),
+            Act::LibraryMove(id, path) => self.book_move(id, &path),
+            Act::LibraryLocate(id) => {
+                let folder = self
+                    .shelf
+                    .books
+                    .iter()
+                    .any(|b| b.id == id && b.kind == kuro_core::library::BookKind::Folder);
+                self.bg.locate_book(id, folder);
+            }
             Act::ReaderMove(n) => {
                 if let Some(r) = &mut self.reader {
                     r.go(n);
@@ -91,6 +102,9 @@ impl App {
                     self.reader_closed();
                 }
                 self.tab = tab;
+                if tab == Tab::Library {
+                    self.shelf_refresh();
+                }
                 if tab == Tab::Search {
                     self.search.focus = true;
                 }

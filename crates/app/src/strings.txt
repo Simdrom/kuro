@@ -665,3 +665,26 @@ This page could not be read.|No se pudo leer esta página.|Cette page n’a pas 
 This file could not be opened as a comic.|No se pudo abrir este archivo como cómic.|Ce fichier n’a pas pu être ouvert comme bande dessinée.|Diese Datei konnte nicht als Comic geöffnet werden.|Non è stato possibile aprire questo file come fumetto.|Denne filen kunne ikke åpnes som tegneserie.|이 파일을 만화로 열 수 없습니다.
 This comic is too large to open.|Este cómic es demasiado grande para abrirlo.|Cette bande dessinée est trop volumineuse pour être ouverte.|Dieser Comic ist zu groß zum Öffnen.|Questo fumetto è troppo grande per essere aperto.|Denne tegneserien er for stor til å åpnes.|이 만화는 너무 커서 열 수 없습니다.
 This file has no pages.|Este archivo no tiene páginas.|Ce fichier ne contient aucune page.|Diese Datei enthält keine Seiten.|Questo file non contiene pagine.|Denne filen har ingen sider.|이 파일에는 페이지가 없습니다.
+My Reading|Mi lectura|Ma lecture|Meine Lektüre|Le mie letture|Min lesing|내 독서
+Continue reading|Seguir leyendo|Continuer la lecture|Weiterlesen|Continua a leggere|Fortsett å lese|이어서 읽기
+Add a file|Añadir un archivo|Ajouter un fichier|Datei hinzufügen|Aggiungi un file|Legg til en fil|파일 추가
+Add a folder|Añadir una carpeta|Ajouter un dossier|Ordner hinzufügen|Aggiungi una cartella|Legg til en mappe|폴더 추가
+Your library is empty|Tu biblioteca está vacía|Ta bibliothèque est vide|Deine Bibliothek ist leer|La tua libreria è vuota|Biblioteket ditt er tomt|라이브러리가 비어 있습니다
+Add a comic file or a folder of images to start reading.|Añade un archivo de cómic o una carpeta de imágenes para empezar a leer.|Ajoute un fichier de bande dessinée ou un dossier d’images pour commencer à lire.|Füge eine Comic-Datei oder einen Bilderordner hinzu, um mit dem Lesen zu beginnen.|Aggiungi un file di fumetto o una cartella di immagini per iniziare a leggere.|Legg til en tegneseriefil eller en mappe med bilder for å begynne å lese.|읽기를 시작하려면 만화 파일이나 이미지 폴더를 추가하세요.
+Not started|Sin empezar|Pas commencé|Nicht begonnen|Non iniziato|Ikke startet|시작 전
+Missing|No encontrado|Introuvable|Nicht gefunden|Non trovato|Ikke funnet|찾을 수 없음
+Moved|Movido|Déplacé|Verschoben|Spostato|Flyttet|이동됨
+Not checked|Sin comprobar|Non vérifié|Nicht geprüft|Non verificato|Ikke sjekket|확인하지 못함
+Checking files…|Comprobando archivos…|Vérification des fichiers…|Dateien werden geprüft…|Controllo dei file…|Sjekker filer…|파일 확인 중…
+Open book: {}|Abrir libro: {}|Ouvrir le livre : {}|Buch öffnen: {}|Apri il libro: {}|Åpne boken: {}|책 열기: {}
+Remove {} from the library|Quitar {} de la biblioteca|Retirer {} de la bibliothèque|{} aus der Bibliothek entfernen|Rimuovi {} dalla libreria|Fjern {} fra biblioteket|라이브러리에서 {} 제거
+Use the new location|Usar la nueva ubicación|Utiliser le nouvel emplacement|Neuen Speicherort verwenden|Usa la nuova posizione|Bruk den nye plasseringen|새 위치 사용
+Locate…|Localizar…|Localiser…|Suchen…|Individua…|Finn…|찾기…
+Removed from the library|Quitado de la biblioteca|Retiré de la bibliothèque|Aus der Bibliothek entfernt|Rimosso dalla libreria|Fjernet fra biblioteket|라이브러리에서 제거됨
+Added to the library|Añadido a la biblioteca|Ajouté à la bibliothèque|Zur Bibliothek hinzugefügt|Aggiunto alla libreria|Lagt til i biblioteket|라이브러리에 추가됨
+That is not the same kind of book.|No es el mismo tipo de libro.|Ce n’est pas le même type de livre.|Das ist nicht dieselbe Art von Buch.|Non è lo stesso tipo di libro.|Det er ikke samme type bok.|같은 종류의 책이 아닙니다.
+The library already has a book there.|La biblioteca ya tiene un libro ahí.|La bibliothèque a déjà un livre à cet endroit.|An diesem Ort gibt es bereits ein Buch in der Bibliothek.|La libreria ha già un libro in quella posizione.|Biblioteket har allerede en bok der.|해당 위치에 이미 라이브러리 책이 있습니다.
+Library|Biblioteca|Bibliothèque|Bibliothek|Libreria|Bibliotek|라이브러리
+Remember the view of each book|Recordar la vista de cada libro|Mémoriser l’affichage de chaque livre|Ansicht jedes Buchs merken|Ricorda la visualizzazione di ogni libro|Husk visningen for hver bok|책마다 보기 방식 기억
+Books in your library|Libros en tu biblioteca|Livres dans ta bibliothèque|Bücher in deiner Bibliothek|Libri nella tua libreria|Bøker i biblioteket ditt|라이브러리의 책
+Open My Reading|Abrir Mi lectura|Ouvrir Ma lecture|Meine Lektüre öffnen|Apri Le mie letture|Åpne Min lesing|내 독서 열기

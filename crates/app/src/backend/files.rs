@@ -123,6 +123,47 @@ impl Backend {
         });
     }
 
+    /// Asks for a comic file, or a folder of images, to add to the library.
+    pub fn pick_book(&self, folder: bool) {
+        let reply = self.reply();
+        std::thread::spawn(move || {
+            let dialog = rfd::FileDialog::new();
+            let path = if folder {
+                dialog.pick_folder()
+            } else {
+                dialog.add_filter("Comics", &["cbz", "zip", "cbr", "rar"]).pick_file()
+            };
+            if let Some(path) = path {
+                reply.send(Event::BookAdded(open_book(&path)));
+            }
+        });
+    }
+
+    /// Asks where a missing book is now.
+    pub fn locate_book(&self, id: i64, folder: bool) {
+        let reply = self.reply();
+        std::thread::spawn(move || {
+            let dialog = rfd::FileDialog::new();
+            let path = if folder {
+                dialog.pick_folder()
+            } else {
+                dialog.add_filter("Comics", &["cbz", "zip", "cbr", "rar"]).pick_file()
+            };
+            if let Some(path) = path {
+                reply.send(Event::BookLocated { id, path });
+            }
+        });
+    }
+
+    /// Checks the files of the library on a thread of its own: a slow or
+    /// disconnected drive must not stop the interface.
+    pub fn check_library(&self, books: Vec<kuro_core::library::Book>, search: Vec<PathBuf>) {
+        let reply = self.reply();
+        std::thread::spawn(move || {
+            reply.send(Event::LibraryStatus(kuro_core::library::report(&books, &search)));
+        });
+    }
+
     pub fn open_comic(&self, path: PathBuf) {
         let reply = self.reply();
         std::thread::spawn(move || reply.send(Event::ComicOpened(open_book(&path))));

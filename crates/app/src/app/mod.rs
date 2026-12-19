@@ -35,12 +35,14 @@ mod acts;
 mod calendar;
 mod events;
 mod kioku;
+mod library;
 mod reader;
 mod timers;
 mod views;
 mod window;
 
 use calendar::{GOOGLE_EVERY, google_error};
+pub use library::Shelf;
 pub use reader::{CONTINUOUS_MAX, Prefs as ReaderPrefs, ReaderView, Slot as ReaderSlot, reader_error};
 pub use views::*;
 
@@ -97,6 +99,8 @@ pub struct App {
     /// The comic being read.
     pub reader: Option<ReaderView>,
     reader_id: u64,
+    /// The local reading library.
+    pub shelf: Shelf,
     /// Newest automatic backup in the chosen folder, once known.
     pub last_backup: Option<String>,
     pub backup_error: Option<String>,
@@ -261,6 +265,7 @@ impl App {
             kioku: KiokuView::default(),
             reader: None,
             reader_id: 0,
+            shelf: Shelf::default(),
             last_backup: None,
             backup_error: None,
             backup_at: 0.0,
@@ -737,6 +742,7 @@ impl App {
                     "ranking" => Tab::Ranking,
                     "search" => Tab::Search,
                     "friends" => Tab::Friends,
+                    "library" => Tab::Library,
                     _ => Tab::Settings,
                 };
                 self.act(Act::Go(tab));
@@ -807,6 +813,11 @@ impl eframe::App for App {
         self.apply_acts(ctx);
         self.settle(ctx);
         self.tick(ctx);
+        // A closing window must not lose the page; otherwise writes are spaced out.
+        let closing = ctx.input(|i| i.viewport().close_requested());
+        if let Some(left) = self.reader_sync(closing) {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(left.max(0.05)));
+        }
         self.close_request(ctx);
     }
 

@@ -1570,3 +1570,184 @@ fn a_comic_opens_with_the_default_mode_from_settings() {
     let r = h.state().reader.as_ref().unwrap();
     assert_eq!((r.prefs.mode, r.prefs.fit), (ReadMode::PagedRtl, ReadFit::Height));
 }
+
+fn comic_in(dir: &std::path::Path, name: &str, pages: usize) -> std::path::PathBuf {
+    let sub = dir.join(name);
+    std::fs::create_dir_all(&sub).unwrap();
+    comic(&sub, pages)
+}
+
+fn stored(h: &H, path: &std::path::Path) -> kuro_core::library::Book {
+    h.state().bg.store().book_by_path(path).unwrap().unwrap()
+}
+
+#[test]
+fn a_book_is_remembered_with_its_page_and_view_and_resumes() {
+    use kuro_core::settings::{ReadFit, ReadMode};
+    let dir = tempfile::tempdir().unwrap();
+    let path = comic_in(dir.path(), "a", 5);
+    let mut h = harness();
+    act(&mut h, Act::OpenReaderFile(path.clone()));
+    wait(&mut h, |a| a.reader.is_some());
+    let book = stored(&h, &path);
+    assert_eq!((book.pages, book.last_page, book.title.as_str()), (5, 0, "Saltmarsh vol 1"));
+    act(&mut h, Act::ReaderMove(3));
+    act(&mut h, Act::ReaderMode(ReadMode::PagedRtl));
+    act(&mut h, Act::ReaderFit(ReadFit::Width));
+    // Closing saves what is pending, whatever the spacing of the writes.
+    act(&mut h, Act::Back);
+    let book = stored(&h, &path);
+    assert_eq!(book.last_page, 3);
+    assert_eq!(book.mode.as_deref(), Some("rtl/width/1.00"));
+
+    // Reading it again goes where it was left, in the same mode.
+    act(&mut h, Act::OpenReaderFile(path.clone()));
+    wait(&mut h, |a| a.reader.is_some());
+    let r = h.state().reader.as_ref().unwrap();
+    assert_eq!((r.page, r.prefs.mode, r.prefs.fit), (3, ReadMode::PagedRtl, ReadFit::Width));
+    assert!(h.query_by_label_contains("4 / 5").is_some());
+}
+
+#[test]
+fn views_are_not_kept_when_the_setting_is_off() {
+    use kuro_core::settings::ReadMode;
+    let dir = tempfile::tempdir().unwrap();
+    let path = comic_in(dir.path(), "a", 3);
+    let mut h = harness();
+    h.state_mut().s.reader_remember = false;
+    act(&mut h, Act::OpenReaderFile(path.clone()));
+    wait(&mut h, |a| a.reader.is_some());
+    act(&mut h, Act::ReaderMove(1));
+    act(&mut h, Act::ReaderMode(ReadMode::Continuous));
+    act(&mut h, Act::Back);
+    let book = stored(&h, &path);
+    assert_eq!((book.last_page, book.mode), (1, None));
+}
+
+#[test]
+fn a_damaged_view_in_the_library_falls_back_to_the_defaults() {
+    use kuro_core::settings::ReadMode;
+    let dir = tempfile::tempdir().unwrap();
+    let path = comic_in(dir.path(), "a", 3);
+    let mut h = harness();
+    act(&mut h, Act::OpenReaderFile(path.clone()));
+    wait(&mut h, |a| a.reader.is_some());
+    act(&mut h, Act::Back);
+    let id = stored(&h, &path).id;
+    h.state().bg.store().set_book_mode(id, Some("sideways/???")).unwrap();
+    h.state_mut().s.reader_mode = ReadMode::PagedRtl;
+    act(&mut h, Act::OpenReaderFile(path));
+    wait(&mut h, |a| a.reader.is_some());
+    assert_eq!(h.state().reader.as_ref().unwrap().prefs.mode, ReadMode::PagedRtl);
+}
+
+#[test]
+fn the_library_tab_lists_books_latest_first_and_continues_reading() {
+    let dir = tempfile::tempdir().unwrap();
+    let (a, b) = (comic_in(dir.path(), "a", 4), comic_in(dir.path(), "b", 9));
+    let mut h = harness();
+    h.state().bg.store().add_book(&book_of("Older", &a, 4), 100).unwrap();
+    h.state().bg.store().add_book(&book_of("Newer", &b, 9), 200).unwrap();
+    h.state().bg.store().set_book_page(2, 4, 300).unwrap();
+    act(&mut h, Act::Go(Tab::Library));
+    wait(&mut h, |a| !a.shelf.checking && a.shelf.status.len() == 2);
+    assert!(h.query_by_label_contains("Open book: Newer").is_some());
+    assert!(
+        h.query_by_label_contains("5 / 9 · Reading").is_some()
+            || h.query_by_label_contains("5 / 9").is_some()
+    );
+    assert_eq!(h.state().shelf.books[0].title, "Newer");
+    assert_eq!(h.state().shelf.latest().unwrap().path, b);
+    click(&mut h, "Continue reading");
+    wait(&mut h, |a| a.reader.is_some());
+    assert_eq!(h.state().reader.as_ref().unwrap().page, 4);
+}
+
+fn book_of(title: &str, path: &std::path::Path, pages: u32) -> kuro_core::library::NewBook {
+    kuro_core::library::NewBook {
+        path: path.to_owned(),
+        kind: kuro_core::library::BookKind::Archive,
+        title: title.into(),
+        pages,
+        size: std::fs::metadata(path).ok().map(|m| m.len()),
+    }
+}
+
+#[test]
+fn an_empty_library_says_so() {
+    let mut h = harness();
+    act(&mut h, Act::Go(Tab::Library));
+    assert!(h.query_by_label_contains("Your library is empty").is_some());
+    assert!(h.query_by_label("Add a file").is_some());
+    assert!(h.query_by_label("Add a folder").is_some());
+}
+
+#[test]
+fn a_deleted_book_is_marked_and_can_be_removed_but_never_opened() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = comic_in(dir.path(), "a", 3);
+    let mut h = harness();
+    let id = h.state().bg.store().add_book(&book_of("Gone", &path, 3), 100).unwrap().id;
+    std::fs::remove_file(&path).unwrap();
+    act(&mut h, Act::Go(Tab::Library));
+    wait(&mut h, |a| a.shelf.status.contains_key(&id));
+    assert!(h.query_by_label_contains("Missing").is_some());
+    assert!(h.query_by_label("Locate…").is_some());
+    assert!(h.state().shelf.latest().is_none());
+    click(&mut h, "Remove Gone from the library");
+    assert!(h.state().bg.store().book(id).unwrap().is_none());
+    assert!(h.query_by_label_contains("Your library is empty").is_some());
+}
+
+#[test]
+fn a_moved_book_is_found_and_relocated_on_request() {
+    let dir = tempfile::tempdir().unwrap();
+    let (moved, other) = (comic_in(dir.path(), "a", 3), comic_in(dir.path(), "b", 3));
+    let mut h = harness();
+    let id = h.state().bg.store().add_book(&book_of("Moved", &moved, 3), 100).unwrap().id;
+    // Another book in the folder where the first one will be.
+    let other = {
+        let o = other.with_file_name("other.cbz");
+        std::fs::rename(comic_in(dir.path(), "b", 3), &o).unwrap();
+        o
+    };
+    h.state().bg.store().add_book(&book_of("Other", &other, 3), 50).unwrap();
+    let new = other.with_file_name(moved.file_name().unwrap());
+    std::fs::rename(&moved, &new).unwrap();
+    act(&mut h, Act::Go(Tab::Library));
+    wait(&mut h, |a| a.shelf.status.contains_key(&id));
+    assert!(matches!(h.state().shelf.status[&id], kuro_core::library::Status::Moved(_)));
+    click(&mut h, "Use the new location");
+    assert_eq!(h.state().bg.store().book(id).unwrap().unwrap().path, new);
+    wait(&mut h, |a| matches!(a.shelf.status.get(&id), Some(kuro_core::library::Status::Present)));
+}
+
+#[test]
+fn a_folder_of_images_becomes_a_book() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("Chapter 1");
+    std::fs::create_dir(&folder).unwrap();
+    let mut png = Vec::new();
+    image::RgbaImage::from_pixel(4, 6, image::Rgba([1, 2, 3, 255]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    for i in 1..=2 {
+        std::fs::write(folder.join(format!("{i}.png")), &png).unwrap();
+    }
+    let mut h = harness();
+    act(&mut h, Act::OpenReaderFile(folder.clone()));
+    wait(&mut h, |a| a.reader.is_some());
+    let book = stored(&h, &folder);
+    assert_eq!(
+        (book.kind, book.title.as_str(), book.pages),
+        (kuro_core::library::BookKind::Folder, "Chapter 1", 2)
+    );
+}
+
+#[test]
+fn settings_offer_the_library_in_the_reader_section() {
+    let mut h = harness();
+    act(&mut h, Act::Push(Route::Settings(SettingsPage::Reader)));
+    assert!(!h.query_all_by_label("Remember the view of each book").collect::<Vec<_>>().is_empty());
+    assert!(h.query_by_label_contains("Books in your library").is_some());
+}

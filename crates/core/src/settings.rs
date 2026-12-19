@@ -441,6 +441,8 @@ pub struct Settings {
     pub reader_mode: ReadMode,
     /// Page fit a comic opens with.
     pub reader_fit: ReadFit,
+    /// Remember the mode, fit and zoom chosen for each book.
+    pub reader_remember: bool,
 }
 
 impl Default for Settings {
@@ -506,6 +508,7 @@ impl Default for Settings {
             skipped_version: String::new(),
             reader_mode: ReadMode::default(),
             reader_fit: ReadFit::default(),
+            reader_remember: true,
         }
     }
 }

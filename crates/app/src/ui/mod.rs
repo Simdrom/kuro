@@ -12,6 +12,7 @@ pub mod extra;
 pub mod float;
 pub mod friends;
 pub mod kioku;
+pub mod library;
 pub mod mylist;
 pub mod ownlists;
 pub mod reader;
@@ -43,6 +44,7 @@ pub fn tab_label(tab: Tab) -> &'static str {
     match tab {
         Tab::Anime => t("My Anime"),
         Tab::Manga => t("My Manga"),
+        Tab::Library => t("My Reading"),
         Tab::Calendar => t("My Calendar"),
         Tab::Lists => t("My Lists"),
         Tab::Seasonal => t("Seasonal"),
@@ -57,6 +59,7 @@ fn tab_icon(app: &App, tab: Tab) -> &'static str {
     match tab {
         Tab::Anime => icons::MONITOR_PLAY,
         Tab::Manga => icons::BOOK_OPEN,
+        Tab::Library => icons::BOOKS,
         Tab::Calendar => icons::CALENDAR_CHECK,
         Tab::Lists => icons::BOOKMARK_SIMPLE,
         Tab::Seasonal if app.s.season_icon => format::season_icon(SeasonYear::of_date(today()).season),
@@ -146,6 +149,7 @@ fn content(app: &mut App, ui: &mut Ui) {
     match app.tab {
         Tab::Anime => mylist::show(app, ui, MediaKind::Anime),
         Tab::Manga => mylist::show(app, ui, MediaKind::Manga),
+        Tab::Library => library::show(app, ui),
         Tab::Calendar => calendar::show(app, ui),
         Tab::Lists => ownlists::show(app, ui),
         Tab::Seasonal => browse::seasonal(app, ui),
