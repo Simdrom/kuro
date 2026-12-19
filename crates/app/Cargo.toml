@@ -1,18 +1,26 @@
 [package]
-name = "kuro"
+name = "kuro-anime"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+license.workspace = true
+repository.workspace = true
 description = "Unofficial desktop anime & manga tracker"
+keywords = ["anime", "manga", "tracker", "anilist", "myanimelist"]
+categories = ["multimedia"]
 default-run = "kuro"
+
+# The package is kuro-anime (kuro is taken on crates.io); the program is still kuro.
+[[bin]]
+name = "kuro"
+path = "src/main.rs"
 
 [lib]
 name = "kuro_app"
 
 [dependencies]
-kuro-core = { path = "../core" }
-kuro-api = { path = "../api" }
+kuro-core.workspace = true
+kuro-api.workspace = true
 arboard = { version = "3", default-features = false }
 jiff = "1"
 directories = "6"

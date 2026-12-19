@@ -215,7 +215,7 @@ fn friends(h: &mut egui_kittest::Harness<'static, App>) {
 
 /// The screens of the README that show features added since its last
 /// pictures, written straight to `docs/screenshots`:
-/// `cargo test -p kuro --test shots readme -- --ignored`.
+/// `cargo test -p kuro-anime --test shots readme -- --ignored`.
 #[test]
 #[ignore = "needs a GPU"]
 fn readme() {

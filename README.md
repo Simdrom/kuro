@@ -23,7 +23,7 @@ MyAnimeList, and built without any of their code or artwork.
 ![Kuro: your anime list with a title open beside it](docs/screenshots/list-and-detail.png)
 
 <sub>Every screenshot in this README is rendered by the test suite
-(`cargo test -p kuro --test shots -- --ignored --test-threads=1`) from
+(`cargo test -p kuro-anime --test shots -- --ignored --test-threads=1`) from
 invented titles, so no cover art appears.</sub>
 
 ## Contents
@@ -274,7 +274,7 @@ mode ends with exit code 1 when it refused or failed.
 
 ## Run from source
 
-    cargo run --release -p kuro
+    cargo run --release -p kuro-anime
 
 Needs stable Rust with the MSVC toolchain. Nothing else is required to browse
 and keep a local list.
@@ -336,7 +336,7 @@ looked up (about two seconds each on AniList, to respect its limits). To
 follow it in a terminal too, with counts but never titles or ids, use a debug
 build: release builds are windowed and have no console.
 
-    $env:RUST_LOG = "kuro_app=info,kuro_api=info"; cargo run -p kuro
+    $env:RUST_LOG = "kuro_app=info,kuro_api=info"; cargo run -p kuro-anime
 
 Kioku appears as a device called "Kuro" in your Crunchyroll account.
 **Disconnect** forgets the session in Kuro; to end it on Crunchyroll as well,
@@ -515,8 +515,8 @@ entry in the outbox, and `backend/sync.rs` sends it, retrying while offline.
     cargo test -p kuro-api --test live -- --ignored     # real AniList; Crunchyroll with KURO_KIOKU_ETP_RT,
                                                         # a Netflix file with KURO_KIOKU_NETFLIX_CSV
                                                         # a Prime Video file with KURO_KIOKU_AMAZON_FILE
-    cargo test -p kuro --test shots -- --ignored --test-threads=1 # renders every screen to target/shots
-    cargo test -p kuro --test shots readme -- --ignored         # the newer README pictures, to docs/screenshots
+    cargo test -p kuro-anime --test shots -- --ignored --test-threads=1 # renders every screen to target/shots
+    cargo test -p kuro-anime --test shots readme -- --ignored         # the newer README pictures, to docs/screenshots
     cargo clippy --workspace --all-targets -- -D warnings
 
 `KURO_PROFILE_DIR=<folder>` runs a separate profile.
@@ -548,3 +548,19 @@ After cloning, turn on the local guard for `main`, `develop` and version tags:
 
 `.github/rulesets/apply.sh` sets the same rules on GitHub, which a private
 repository only allows with GitHub Pro.
+
+### Publishing to crates.io
+
+The release has a second box, *publish crates*, off by default. On, it also
+publishes `kuro-core`, `kuro-api` and `kuro-anime` (the program: `cargo install
+kuro-anime` installs `kuro`; the name `kuro` belongs to someone else) after the
+release is out. With *dry run* on, it only checks that they can be published.
+`kuro-setup` is never published. The crates are licensed MIT OR Apache-2.0.
+
+It uses Trusted Publishing, so no token is stored. Once, per crate: publish the
+first version by hand (`cargo publish -p <crate>` with a temporary token, then
+revoke it), then on crates.io › the crate › Settings › Trusted Publishing add
+repository `Simdrom/kuro`, workflow `release.yml` and environment `crates-io`
+(create that environment in the repository settings; a required reviewer makes
+it ask before every publish). crates.io never deletes a version, it only
+yanks it.

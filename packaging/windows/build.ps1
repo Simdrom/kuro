@@ -38,7 +38,7 @@ $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches
 $name = "kuro-$version-windows-x64"
 Write-Host "Kuro $version" -ForegroundColor Cyan
 
-Invoke-Cargo 'Building Kuro' build --release --locked -p kuro
+Invoke-Cargo 'Building Kuro' build --release --locked -p kuro-anime
 $target = (cargo metadata --format-version 1 --no-deps | ConvertFrom-Json).target_directory
 $release = Join-Path $target 'release'
 

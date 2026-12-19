@@ -2921,7 +2921,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "kuro"
+name = "kuro-anime"
 version = "0.12.0"
 dependencies = [
  "arboard",
