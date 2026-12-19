@@ -4,6 +4,7 @@ pub mod app;
 pub mod backend;
 pub mod cbz;
 pub mod confetti;
+pub mod folder;
 pub mod format;
 pub mod i18n;
 pub mod icon;

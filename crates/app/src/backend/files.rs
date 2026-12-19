@@ -123,14 +123,19 @@ impl Backend {
 
     pub fn open_comic(&self, path: PathBuf) {
         let reply = self.reply();
-        std::thread::spawn(move || reply.send(Event::ComicOpened(crate::cbz::open(&path))));
+        std::thread::spawn(move || reply.send(Event::ComicOpened(open_book(&path))));
     }
 
     /// Reads and decodes one page; `id` tells which book it belongs to.
     pub fn comic_page(&self, id: u64, path: PathBuf, index: usize, name: String) {
         let reply = self.reply();
         std::thread::spawn(move || {
-            let image = crate::cbz::read_page(&path, &name).and_then(|b| crate::cbz::decode(&b));
+            let bytes = if path.is_dir() {
+                crate::folder::read_page(&path, &name)
+            } else {
+                crate::cbz::read_page(&path, &name)
+            };
+            let image = bytes.and_then(|b| crate::cbz::decode(&b));
             reply.send(Event::ComicPage { id, index, image });
         });
     }
@@ -148,6 +153,11 @@ impl Backend {
             reply.send(Event::ImportText(r));
         });
     }
+}
+
+/// A book is an archive file or a folder of images.
+fn open_book(path: &std::path::Path) -> Result<crate::cbz::Book, crate::cbz::Error> {
+    if path.is_dir() { crate::folder::open(path) } else { crate::cbz::open(path) }
 }
 
 fn run_backup(
