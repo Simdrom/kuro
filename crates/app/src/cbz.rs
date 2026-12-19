@@ -2,7 +2,7 @@
 //!
 //! A CBZ is untrusted input. Nothing is extracted to disk; the entry names are
 //! checked, the number of entries and the sizes are limited, and what is not an
-//! image is ignored. Other containers (CBR, PDF, EPUB) can come later behind
+//! image is ignored. CBR lives in [`crate::cbr`]; PDF and EPUB can come later behind
 //! the same [`Book`] shape: a list of page names and a way to read one page.
 
 use std::cmp::Ordering;
@@ -27,7 +27,7 @@ const IMAGE_EXTENSIONS: [&str; 5] = ["png", "jpg", "jpeg", "webp", "gif"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {
-    /// The file could not be opened or is not a zip archive.
+    /// The file could not be opened or is not a supported archive.
     Open(String),
     TooManyEntries,
     TooLarge,
@@ -62,6 +62,21 @@ impl Book {
     pub fn title(&self) -> String {
         self.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
     }
+}
+
+/// Whether `path` is a RAR archive (`.cbr`, `.rar`), by extension.
+fn is_rar(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e.eq_ignore_ascii_case("cbr") || e.eq_ignore_ascii_case("rar"))
+}
+
+/// Opens a comic of any supported format, chosen by extension.
+pub fn open_book(path: &Path) -> Result<Book, Error> {
+    if is_rar(path) { crate::cbr::open(path) } else { open(path) }
+}
+
+/// Reads one page of a comic of any supported format.
+pub fn read_book_page(path: &Path, name: &str) -> Result<Vec<u8>, Error> {
+    if is_rar(path) { crate::cbr::read_page(path, name) } else { read_page(path, name) }
 }
 
 /// Lists the pages of the archive at `path`.
@@ -145,7 +160,7 @@ fn page_error(e: impl fmt::Display) -> Error {
 }
 
 /// An image that belongs in the book: not hidden, not metadata, no way out of the archive.
-fn is_page_name(name: &str) -> bool {
+pub(crate) fn is_page_name(name: &str) -> bool {
     if name.is_empty() || name.contains('\\') || name.contains('\0') || name.starts_with('/') {
         return false;
     }

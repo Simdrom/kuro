@@ -35,6 +35,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "time", "sync"] }
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter"] }
+rars = { version = "0.13", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 # Kioku's Crunchyroll sign-in window (WebView2).
@@ -53,6 +54,7 @@ winresource = { version = "0.1", default-features = false }
 egui_kittest = { version = "0.38", features = ["wgpu", "snapshot", "eframe"] }
 egui = "0.38"
 tempfile = "3"
+rars = { version = "0.13", default-features = false, features = ["write"] }
 
 [lints]
 workspace = true
