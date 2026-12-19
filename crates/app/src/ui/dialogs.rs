@@ -285,6 +285,9 @@ fn command(app: &mut App, ctx: &Context) {
                 }
             }
         }
+        if t("Open a comic…").to_lowercase().contains(&q) && !q.is_empty() {
+            rows.push((t("Open a comic…").into(), icons::BOOKS, Act::OpenReader));
+        }
         for tab in Tab::ALL {
             let name = super::tab_label(tab);
             if name.to_lowercase().contains(&q) {

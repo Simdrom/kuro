@@ -110,6 +110,31 @@ impl Backend {
         });
     }
 
+    /// Asks for a comic file and lists its pages.
+    pub fn pick_comic(&self) {
+        let reply = self.reply();
+        std::thread::spawn(move || {
+            let Some(path) = rfd::FileDialog::new().add_filter("CBZ", &["cbz", "zip"]).pick_file() else {
+                return;
+            };
+            reply.send(Event::ComicOpened(crate::cbz::open(&path)));
+        });
+    }
+
+    pub fn open_comic(&self, path: PathBuf) {
+        let reply = self.reply();
+        std::thread::spawn(move || reply.send(Event::ComicOpened(crate::cbz::open(&path))));
+    }
+
+    /// Reads and decodes one page; `id` tells which book it belongs to.
+    pub fn comic_page(&self, id: u64, path: PathBuf, index: usize, name: String) {
+        let reply = self.reply();
+        std::thread::spawn(move || {
+            let image = crate::cbz::read_page(&path, &name).and_then(|b| crate::cbz::decode(&b));
+            reply.send(Event::ComicPage { id, index, image });
+        });
+    }
+
     pub fn import(&self) {
         const MAX: u64 = 64 * 1024 * 1024;
         let reply = self.reply();

@@ -14,6 +14,7 @@ pub mod friends;
 pub mod kioku;
 pub mod mylist;
 pub mod ownlists;
+pub mod reader;
 pub mod rows;
 pub mod settings;
 pub mod stats;
@@ -122,7 +123,7 @@ fn panels(app: &mut App, ui: &mut Ui) {
         return;
     }
     let open = !app.routes.is_empty();
-    if open && (!app.can_split || app.detail_full) {
+    if open && (!app.can_split || app.detail_full || app.routes.last() == Some(&Route::Reader)) {
         CentralPanel::no_frame().frame(column).show(ui, |ui| detail::show(app, ui));
         return;
     }

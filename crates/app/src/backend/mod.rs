@@ -122,6 +122,12 @@ pub enum Event {
     ImageCacheSize(u64),
     /// Text chosen in a file dialog.
     ImportText(Result<String, String>),
+    ComicOpened(Result<crate::cbz::Book, crate::cbz::Error>),
+    ComicPage {
+        id: u64,
+        index: usize,
+        image: Result<egui::ColorImage, crate::cbz::Error>,
+    },
     Exported(Result<(), String>),
     /// A folder chosen for automatic backups.
     BackupFolder(String),

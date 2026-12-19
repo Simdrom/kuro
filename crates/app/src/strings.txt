@@ -637,3 +637,10 @@ New list…|Nueva lista…|Nouvelle liste…|Neue Liste…|Nuova lista…|Ny lis
 Tidy up|Limpiar|Nettoyer|Aufräumen|Ripulisci|Rydd opp|정리
 Not now|Ahora no|Pas maintenant|Jetzt nicht|Non ora|Ikke nå|나중에
 Several calendars called Kuro were found. Open the settings to keep just one.|Hay varios calendarios llamados Kuro. Abre los ajustes para dejar solo uno.|Plusieurs agendas nommés Kuro ont été trouvés. Ouvre les réglages pour n’en garder qu’un.|Mehrere Kalender namens Kuro gefunden. Öffne die Einstellungen, um nur einen zu behalten.|Trovati più calendari chiamati Kuro. Apri le impostazioni per tenerne solo uno.|Flere kalendere som heter Kuro ble funnet. Åpne innstillingene for å beholde bare én.|Kuro라는 캘린더가 여러 개 있습니다. 설정에서 하나만 남기세요.
+Open a comic…|Abrir un cómic…|Ouvrir une bande dessinée…|Comic öffnen…|Apri un fumetto…|Åpne en tegneserie…|만화 열기…
+Previous page|Página anterior|Page précédente|Vorherige Seite|Pagina precedente|Forrige side|이전 페이지
+Next page|Página siguiente|Page suivante|Nächste Seite|Pagina successiva|Neste side|다음 페이지
+This page could not be read.|No se pudo leer esta página.|Cette page n’a pas pu être lue.|Diese Seite konnte nicht gelesen werden.|Non è stato possibile leggere questa pagina.|Denne siden kunne ikke leses.|이 페이지를 읽을 수 없습니다.
+This file could not be opened as a comic.|No se pudo abrir este archivo como cómic.|Ce fichier n’a pas pu être ouvert comme bande dessinée.|Diese Datei konnte nicht als Comic geöffnet werden.|Non è stato possibile aprire questo file come fumetto.|Denne filen kunne ikke åpnes som tegneserie.|이 파일을 만화로 열 수 없습니다.
+This comic is too large to open.|Este cómic es demasiado grande para abrirlo.|Cette bande dessinée est trop volumineuse pour être ouverte.|Dieser Comic ist zu groß zum Öffnen.|Questo fumetto è troppo grande per essere aperto.|Denne tegneserien er for stor til å åpnes.|이 만화는 너무 커서 열 수 없습니다.
+This file has no pages.|Este archivo no tiene páginas.|Ce fichier ne contient aucune page.|Diese Datei enthält keine Seiten.|Questo file non contiene pagine.|Denne filen har ingen sider.|이 파일에는 페이지가 없습니다.

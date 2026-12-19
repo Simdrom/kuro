@@ -186,6 +186,8 @@ impl App {
             }
             Event::Image { url, image } => self.tex.insert(ctx, url, image),
             Event::ImageCacheSize(n) => self.image_bytes = Some(n),
+            Event::ComicOpened(r) => self.reader_opened(r),
+            Event::ComicPage { id, index, image } => self.reader_page(ctx, id, index, image),
             Event::ImportText(r) => match r {
                 Ok(json) => {
                     self.confirm = Some(Confirm {

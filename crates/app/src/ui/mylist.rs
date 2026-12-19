@@ -37,6 +37,12 @@ pub fn show(app: &mut App, ui: &mut Ui, kind: MediaKind) {
             if widgets::icon_button_colored(ui, &p, icons::PUSH_PIN, name, p.tint, false).clicked() {
                 app.s.widget.open = !app.s.widget.open;
             }
+            if kind == MediaKind::Manga {
+                let r = widgets::icon_button_colored(ui, &p, icons::BOOKS, t("Open a comic…"), p.tint, false);
+                if r.clicked() {
+                    app.act(Act::OpenReader);
+                }
+            }
             if !app.s.separate_tabs {
                 let other = kind.other();
                 let r = widgets::icon_button_colored(ui, &p, icons::SWAP, format::kind(other), p.tint, false);

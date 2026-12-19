@@ -1420,3 +1420,69 @@ fn a_missing_friend_says_so_and_can_be_retried() {
     click(&mut h, "Retry");
     assert!(h.state().friends[&friend].loading);
 }
+
+fn comic(dir: &std::path::Path, pages: usize) -> std::path::PathBuf {
+    use std::io::Write;
+    let mut png = Vec::new();
+    image::RgbaImage::from_pixel(4, 6, image::Rgba([10, 20, 30, 255]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    let path = dir.join("Saltmarsh vol 1.cbz");
+    let mut zip = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+    let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for i in 1..=pages {
+        zip.start_file(format!("{i}.png"), options).unwrap();
+        zip.write_all(&png).unwrap();
+    }
+    zip.finish().unwrap();
+    path
+}
+
+/// Lets the background threads of the reader answer.
+fn wait(h: &mut H, done: impl Fn(&App) -> bool) {
+    for _ in 0..200 {
+        settle(h);
+        if done(h.state()) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert!(done(h.state()), "the reader did not get there");
+}
+
+#[test]
+fn a_comic_opens_and_pages_stop_at_the_ends() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = harness();
+    act(&mut h, Act::Go(Tab::Manga));
+    act(&mut h, Act::OpenReaderFile(comic(dir.path(), 3)));
+    wait(&mut h, |a| a.reader.is_some());
+    assert_eq!(h.state().routes.last(), Some(&Route::Reader));
+    wait(&mut h, |a| {
+        a.reader
+            .as_ref()
+            .is_some_and(|r| matches!(r.slots.get(&0), Some(kuro_app::app::ReaderSlot::Ready(_))))
+    });
+    assert!(h.query_by_label_contains("1 / 3").is_some());
+    act(&mut h, Act::ReaderMove(1));
+    assert!(h.query_by_label_contains("2 / 3").is_some());
+    act(&mut h, Act::ReaderMove(5));
+    assert!(h.query_by_label_contains("3 / 3").is_some());
+    act(&mut h, Act::ReaderMove(-9));
+    assert!(h.query_by_label_contains("1 / 3").is_some());
+    act(&mut h, Act::Back);
+    assert!(h.state().reader.is_none());
+    assert!(h.state().routes.is_empty());
+}
+
+#[test]
+fn a_file_that_is_not_a_comic_is_reported() {
+    let dir = tempfile::tempdir().unwrap();
+    let bad = dir.path().join("bad.cbz");
+    std::fs::write(&bad, b"nope").unwrap();
+    let mut h = harness();
+    act(&mut h, Act::OpenReaderFile(bad));
+    wait(&mut h, |a| a.toast.as_ref().is_some_and(|t| t.error));
+    assert!(h.state().reader.is_none());
+    assert!(h.state().routes.is_empty());
+}

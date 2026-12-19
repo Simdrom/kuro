@@ -72,6 +72,8 @@ pub enum Route {
     Friend(Friend),
     /// A closer look at the statistics of one list.
     Stats(MediaKind),
+    /// A local comic being read.
+    Reader,
 }
 
 /// Something requested by the interface, applied after drawing.
@@ -108,6 +110,13 @@ pub enum Act {
     Random(MediaKind),
     ShowStatus(MediaKind, ListStatus),
     Import(String),
+    /// Asks for a comic file (CBZ) and reads it.
+    OpenReader,
+    /// Reads the comic at this path.
+    OpenReaderFile(std::path::PathBuf),
+    /// Moves the open comic by this many pages.
+    ReaderMove(isize),
+    ReaderPage(usize),
     KiokuConnect(Platform),
     KiokuAskDisconnect(Platform),
     KiokuDisconnect(Platform),
