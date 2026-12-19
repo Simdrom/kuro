@@ -32,6 +32,7 @@ rfd = { version = "0.18", default-features = false }
 serde = { version = "1", features = ["derive"] }
 sys-locale = "0.3"
 tokio = { version = "1", features = ["rt-multi-thread", "time", "sync"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter"] }
 

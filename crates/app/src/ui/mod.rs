@@ -14,6 +14,7 @@ pub mod friends;
 pub mod kioku;
 pub mod mylist;
 pub mod ownlists;
+pub mod reader;
 pub mod rows;
 pub mod settings;
 pub mod stats;
@@ -122,7 +123,7 @@ fn panels(app: &mut App, ui: &mut Ui) {
         return;
     }
     let open = !app.routes.is_empty();
-    if open && (!app.can_split || app.detail_full) {
+    if open && (!app.can_split || app.detail_full || app.routes.last() == Some(&Route::Reader)) {
         CentralPanel::no_frame().frame(column).show(ui, |ui| detail::show(app, ui));
         return;
     }
@@ -248,6 +249,9 @@ fn sidebar(app: &mut App, ui: &mut Ui) {
                             ui.add_space(8.0);
                             ui.label(RichText::new("Kuro").font(theme::bold(24.0)));
                             ui.label(RichText::new("黒").font(theme::regular(17.0)).color(p.faint));
+                            if crate::is_debug() {
+                                ui.label(RichText::new("DEBUG").font(theme::bold(11.0)).color(p.orange));
+                            }
                         });
                         ui.add_space(8.0);
                         nav_list(app, ui, true);

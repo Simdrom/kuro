@@ -35,11 +35,13 @@ mod acts;
 mod calendar;
 mod events;
 mod kioku;
+mod reader;
 mod timers;
 mod views;
 mod window;
 
 use calendar::{GOOGLE_EVERY, google_error};
+pub use reader::{ReaderView, Slot as ReaderSlot, reader_error};
 pub use views::*;
 
 pub struct App {
@@ -92,6 +94,9 @@ pub struct App {
     pub cache_bytes: Option<u64>,
     pub app_cache_bytes: Option<u64>,
     pub kioku: KiokuView,
+    /// The comic being read.
+    pub reader: Option<ReaderView>,
+    reader_id: u64,
     /// Newest automatic backup in the chosen folder, once known.
     pub last_backup: Option<String>,
     pub backup_error: Option<String>,
@@ -254,6 +259,8 @@ impl App {
             cache_bytes: None,
             app_cache_bytes: None,
             kioku: KiokuView::default(),
+            reader: None,
+            reader_id: 0,
             last_backup: None,
             backup_error: None,
             backup_at: 0.0,

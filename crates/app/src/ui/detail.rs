@@ -37,6 +37,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         Some(Route::Kioku) => super::kioku::show(app, ui),
         Some(Route::Friend(f)) => super::friends::profile(app, ui, &f),
         Some(Route::Stats(k)) => super::stats::show(app, ui, k),
+        Some(Route::Reader) => super::reader::show(app, ui),
     }
 }
 
@@ -225,6 +226,12 @@ fn facts(app: &mut App, ui: &mut Ui, m: &Rc<Media>, size: f32) {
         let text = tf("Episode {} in {}", &[&a.episode, &format::countdown(a.at, now())]);
         let text = RichText::new(text).font(theme::semibold(13.5)).color(p.tint);
         ui.add(egui::Label::new(text).wrap()).on_hover_text(format::date_time(a.at));
+    }
+    if m.next_airing.is_none_or(|a| a.at <= now())
+        && let Some(text) = format::premiere_in(m, now())
+    {
+        ui.add_space(4.0);
+        ui.add(egui::Label::new(RichText::new(text).font(theme::semibold(13.5)).color(p.tint)).wrap());
     }
     ui.add_space(6.0);
     let mut parts = vec![format::release(m.release, m.kind).to_owned(), format::dates(m)];

@@ -212,6 +212,8 @@ pub struct NotificationSettings {
     pub enabled: bool,
     pub episodes: bool,
     pub premieres: bool,
+    /// Days ahead to warn of a premiere; 0 never.
+    pub premiere_days: u32,
     pub finished: bool,
     pub include_planning: bool,
     pub delay_minutes: u32,
@@ -230,6 +232,7 @@ impl Default for NotificationSettings {
             enabled: true,
             episodes: true,
             premieres: true,
+            premiere_days: 3,
             finished: true,
             include_planning: true,
             delay_minutes: 0,
@@ -480,6 +483,7 @@ impl Settings {
         self.notifications.date_hour = self.notifications.date_hour.min(23);
         self.notifications.delay_minutes = self.notifications.delay_minutes.min(24 * 60);
         self.notifications.stale_days = self.notifications.stale_days.min(365);
+        self.notifications.premiere_days = self.notifications.premiere_days.min(60);
         self.refresh_hours = self.refresh_hours.min(24 * 7);
         self.widget.rows = self.widget.rows.clamp(1, 20);
         self.backup.keep = self.backup.keep.clamp(1, 100);

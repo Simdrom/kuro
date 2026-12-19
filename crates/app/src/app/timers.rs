@@ -168,6 +168,10 @@ impl App {
         let (body, episode) = match d.event {
             notify::Event::Episode(n) => (tf("Episode {} is out", &[&n]), Some(n)),
             notify::Event::Premiere => (t("The first episode is out").to_owned(), Some(1)),
+            notify::Event::PremiereSoon(_) => {
+                let text = format::premiere_in(m, now()).unwrap_or_else(|| t("Premieres today").to_owned());
+                (text, None)
+            }
             notify::Event::Finished => (t("The last episode is out").to_owned(), m.total()),
         };
         let total = m.total().map_or_else(|| "?".to_owned(), |n| n.to_string());
