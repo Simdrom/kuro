@@ -248,6 +248,9 @@ fn sidebar(app: &mut App, ui: &mut Ui) {
                             ui.add_space(8.0);
                             ui.label(RichText::new("Kuro").font(theme::bold(24.0)));
                             ui.label(RichText::new("黒").font(theme::regular(17.0)).color(p.faint));
+                            if crate::is_debug() {
+                                ui.label(RichText::new("DEBUG").font(theme::bold(11.0)).color(p.orange));
+                            }
                         });
                         ui.add_space(8.0);
                         nav_list(app, ui, true);
