@@ -72,7 +72,9 @@ fn score_text(app: &App, e: &ListEntry) -> Option<String> {
 
 /// `Ep 10 · Thu 17:26`, when an episode is coming.
 pub fn airing_text(m: &Media) -> Option<String> {
-    let a = m.next_airing.filter(|a| a.at > now())?;
+    let Some(a) = m.next_airing.filter(|a| a.at > now()) else {
+        return format::premiere_in(m, now());
+    };
     Some(tf("Ep {} · {}", &[&a.episode, &format::airing_time(a.at, now())]))
 }
 

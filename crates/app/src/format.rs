@@ -413,6 +413,15 @@ pub fn countdown(at: i64, now: i64) -> String {
     }
 }
 
+/// "Premieres in 5 days", for a series with an exact date still ahead.
+pub fn premiere_in(m: &Media, now: i64) -> Option<String> {
+    Some(match kuro_core::notify::days_until_premiere(m, now, &zone())? {
+        0 => t("Premieres today").to_owned(),
+        1 => t("Premieres tomorrow").to_owned(),
+        d => tf("Premieres in {} days", &[&d]),
+    })
+}
+
 pub fn length(m: &Media) -> String {
     let n = |v: Option<u32>| v.map_or_else(|| "?".to_owned(), |v| number(v.into()));
     match m.kind {
