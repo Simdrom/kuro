@@ -4,71 +4,17 @@ use eframe::egui::{self, Color32, CursorIcon, Key, Rect, RichText, Role, Sense, 
 use kuro_core::library::Marker;
 use kuro_core::settings::{ReadFit, ReadMode};
 
-use super::rows;
-use crate::app::{Act, App, LinkState, ReaderSlot};
+use crate::app::{Act, App, LinkState, ReaderPrefs as Prefs, ReaderSlot};
 use crate::i18n::{t, tf};
 use crate::widgets::{card, section, select_row, separator};
 use crate::{icons, theme, widgets};
 
 pub fn show(app: &mut App, ui: &mut Ui) {
-    let p = app.p;
     let Some(view) = &app.reader else { return };
     let (title, page, total, prefs) = (view.book.title(), view.page, view.book.pages.len(), view.prefs);
     let rtl = prefs.mode == ReadMode::PagedRtl;
     keys(app, ui);
-    ui.horizontal(|ui| {
-        ui.set_min_height(36.0);
-        if widgets::icon_button(ui, &p, icons::CARET_LEFT, t("Close")).clicked() {
-            app.act(Act::Back);
-        }
-        rows::trailing(ui, |ui| {
-            // The arrows point where the page goes: right to left turns to the left.
-            let (right, left) = if rtl { (-1, 1) } else { (1, -1) };
-            let name = |d: isize| if d > 0 { t("Next page") } else { t("Previous page") };
-            if widgets::icon_button(ui, &p, icons::CARET_RIGHT, name(right)).clicked() {
-                app.act(Act::ReaderMove(right));
-            }
-            ui.label(
-                RichText::new(format!("{} / {total}", page + 1)).font(theme::semibold(13.5)).color(p.text),
-            );
-            if widgets::icon_button(ui, &p, icons::CARET_LEFT, name(left)).clicked() {
-                app.act(Act::ReaderMove(left));
-            }
-            if widgets::icon_button(ui, &p, icons::BOOK_OPEN, t("Open a comic…")).clicked() {
-                app.act(Act::OpenReader);
-            }
-            if widgets::icon_button(ui, &p, icons::PLUS, t("Zoom in")).clicked() {
-                app.act(Act::ReaderZoom(ZOOM_STEP));
-            }
-            let pct = format!("{} %", (prefs.zoom * 100.0).round());
-            if ui
-                .add(
-                    egui::Button::new(RichText::new(pct).font(theme::semibold(12.5)).color(p.dim))
-                        .frame(false),
-                )
-                .on_hover_text(t("Reset zoom"))
-                .clicked()
-            {
-                app.act(Act::ReaderZoom(0.0));
-            }
-            if widgets::icon_button(ui, &p, icons::MINUS, t("Zoom out")).clicked() {
-                app.act(Act::ReaderZoom(1.0 / ZOOM_STEP));
-            }
-            let mut fit = prefs.fit;
-            if widgets::select(ui, "reader-fit", t("Page fit"), &mut fit, &ReadFit::ALL, |v| {
-                fit_name(v).into()
-            }) {
-                app.act(Act::ReaderFit(fit));
-            }
-            let mut mode = prefs.mode;
-            let all = &ReadMode::ALL;
-            if widgets::select(ui, "reader-mode", t("Reading mode"), &mut mode, all, |v| mode_name(v).into())
-            {
-                app.act(Act::ReaderMode(mode));
-            }
-            ui.add(egui::Label::new(RichText::new(&title).font(theme::bold(18.0)).color(p.text)).truncate());
-        });
-    });
+    toolbar(app, ui, &title, page, total, prefs, rtl);
     ui.add_space(4.0);
     link_bar(app, ui);
     let rect = ui.available_rect_before_wrap();
@@ -82,6 +28,75 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         continuous(app, ui, rect, &title);
     } else {
         paged(app, ui, rect, &title, rtl);
+    }
+}
+
+/// The bar above the page. Everything is created from left to right, so the
+/// Tab key goes the way the eye does: Close, the view options, zoom, then the pages.
+fn toolbar(app: &mut App, ui: &mut Ui, title: &str, page: usize, total: usize, prefs: Prefs, rtl: bool) {
+    let p = app.p;
+    // How wide the controls were last frame: the title takes what is left.
+    let width_id = egui::Id::new("reader-controls-width");
+    ui.horizontal(|ui| {
+        ui.set_min_height(36.0);
+        if widgets::icon_button(ui, &p, icons::CARET_LEFT, t("Close")).clicked() {
+            app.act(Act::Back);
+        }
+        let known = ui.data(|d| d.get_temp::<f32>(width_id)).unwrap_or(0.0);
+        let room = (ui.available_width() - known - ui.spacing().item_spacing.x * 2.0 - 12.0).max(40.0);
+        let layout = egui::Layout::left_to_right(egui::Align::Center);
+        ui.allocate_ui_with_layout(vec2(room, 36.0), layout, |ui| {
+            ui.add(egui::Label::new(RichText::new(title).font(theme::bold(18.0)).color(p.text)).truncate());
+        });
+        let used = ui.horizontal(|ui| controls(app, ui, page, total, prefs, rtl)).response.rect.width();
+        if (used - known).abs() > 0.5 {
+            ui.data_mut(|d| d.insert_temp(width_id, used));
+            ui.ctx().request_repaint();
+        }
+    });
+}
+
+fn controls(app: &mut App, ui: &mut Ui, page: usize, total: usize, prefs: Prefs, rtl: bool) {
+    let p = app.p;
+    let mut mode = prefs.mode;
+    let all = &ReadMode::ALL;
+    if widgets::select(ui, "reader-mode", t("Reading mode"), &mut mode, all, |v| mode_name(v).into()) {
+        app.act(Act::ReaderMode(mode));
+    }
+    let mut fit = prefs.fit;
+    if widgets::select(ui, "reader-fit", t("Page fit"), &mut fit, &ReadFit::ALL, |v| fit_name(v).into()) {
+        app.act(Act::ReaderFit(fit));
+    }
+    if widgets::icon_button(ui, &p, icons::MINUS, t("Zoom out")).clicked() {
+        app.act(Act::ReaderZoom(1.0 / ZOOM_STEP));
+    }
+    let pct = format!("{} %", (prefs.zoom * 100.0).round());
+    let reset =
+        ui.add(egui::Button::new(RichText::new(&pct).font(theme::semibold(12.5)).color(p.dim)).frame(false));
+    widgets::label_a11y(&reset, Role::Button, &tf("Reset zoom ({})", &[&pct]));
+    widgets::focus_ring(ui, &p, &reset, 6);
+    if reset.on_hover_text(t("Reset zoom")).clicked() {
+        app.act(Act::ReaderZoom(0.0));
+    }
+    if widgets::icon_button(ui, &p, icons::PLUS, t("Zoom in")).clicked() {
+        app.act(Act::ReaderZoom(ZOOM_STEP));
+    }
+    if widgets::icon_button(ui, &p, icons::BOOK_OPEN, t("Open a comic…")).clicked() {
+        app.act(Act::OpenReader);
+    }
+    // The arrows point where the page goes: right to left turns to the left.
+    let (right, left) = if rtl { (-1, 1) } else { (1, -1) };
+    let name = |d: isize| if d > 0 { t("Next page") } else { t("Previous page") };
+    if widgets::icon_button(ui, &p, icons::CARET_LEFT, name(left)).clicked() {
+        app.act(Act::ReaderMove(left));
+    }
+    let count =
+        ui.label(RichText::new(format!("{} / {total}", page + 1)).font(theme::semibold(13.5)).color(p.text));
+    count.widget_info(|| {
+        egui::WidgetInfo::labeled(Role::Label, true, tf("Page {} of {}", &[&(page + 1), &total]))
+    });
+    if widgets::icon_button(ui, &p, icons::CARET_RIGHT, name(right)).clicked() {
+        app.act(Act::ReaderMove(right));
     }
 }
 
@@ -175,6 +190,27 @@ pub fn settings(app: &mut App, ui: &mut Ui) {
         let label = t("Mark chapters as read on the last page");
         widgets::toggle_row(ui, &p, icons::CHECK, label, &mut s.reader_auto_mark);
     });
+    section(ui, &p, t("Reader keys"));
+    card(ui, &p, |ui| {
+        let keys = [
+            ("← →", t("Turn the page")),
+            ("Space  PgUp  PgDn", t("Turn or scroll the page")),
+            ("Home  End", t("First or last page")),
+            ("+  -  0", t("Zoom in, out or reset")),
+            ("Esc", t("Back")),
+        ];
+        for (i, (k, v)) in keys.into_iter().enumerate() {
+            if i > 0 {
+                separator(ui, &p);
+            }
+            widgets::fact(ui, &p, v, k);
+        }
+    });
+    widgets::note(
+        ui,
+        &p,
+        t("Tab reaches the page; with it focused, the arrow keys turn pages. Pressing Esc goes back."),
+    );
     section(ui, &p, t("Library"));
     card(ui, &p, |ui| {
         widgets::fact(ui, &p, t("Books in your library"), &app.shelf.books.len().to_string());
@@ -202,7 +238,7 @@ fn paged(app: &mut App, ui: &mut Ui, rect: Rect, title: &str, rtl: bool) {
             let shown = native.map_or(avail, |n| page_size(n, prefs.fit, prefs.zoom, avail));
             let size = vec2(shown.x.max(avail.x), shown.y.max(avail.y));
             let (content, r) = ui.allocate_exact_size(size, Sense::click());
-            widgets::label_a11y(&r, Role::Image, title);
+            surface(ui, &r, title, page, total);
             let at = Rect::from_center_size(content.center(), shown);
             match slot {
                 Some(ReaderSlot::Ready(tex)) => {
@@ -222,6 +258,7 @@ fn paged(app: &mut App, ui: &mut Ui, rect: Rect, title: &str, rtl: bool) {
         })
     });
     let r = out.inner.inner;
+    surface_ring(ui, &p, &r, rect);
     let step = |at: egui::Pos2| {
         let left = at.x < rect.center().x;
         // To the left is back, unless the book reads to the left.
@@ -256,8 +293,18 @@ pub fn page_size(native: egui::Vec2, fit: ReadFit, zoom: f32, view: egui::Vec2) 
         ReadFit::Height => view.y / native.y,
         ReadFit::Actual => 1.0,
     };
-    native * scale * zoom
+    let size = native * scale * zoom;
+    if !size.x.is_finite() || !size.y.is_finite() {
+        return vec2(0.0, 0.0);
+    }
+    // A sliver of a page fitted to the width would be miles tall: keep it a size
+    // the scroll can place without losing precision.
+    let over = size.x.max(size.y) / MAX_SHOWN;
+    if over > 1.0 { size / over } else { size }
 }
+
+/// Longest side a page is drawn at, in points.
+pub const MAX_SHOWN: f32 = 30_000.0;
 
 /// Where each page starts in a vertical scroll, and where the last one ends.
 fn tops(n: usize, size: impl Fn(usize) -> egui::Vec2) -> Vec<f32> {
@@ -282,9 +329,13 @@ fn continuous(app: &mut App, ui: &mut Ui, rect: Rect, title: &str) {
     let p = app.p;
     let ppp = ui.ctx().pixels_per_point();
     let r = ui.allocate_rect(rect, Sense::click_and_drag());
-    widgets::label_a11y(&r, Role::Image, title);
+    let (page, total) = app.reader.as_ref().map_or((0, 0), |v| (v.page, v.book.pages.len()));
+    surface(ui, &r, title, page, total);
     let Some(view) = app.reader.as_mut() else { return };
     let n = view.book.pages.len();
+    if n == 0 {
+        return;
+    }
     let prefs = view.prefs;
     let fallback = if view.sizes.is_empty() {
         UNSEEN
@@ -327,7 +378,7 @@ fn continuous(app: &mut App, ui: &mut Ui, rect: Rect, title: &str) {
         }
         dy
     });
-    if !ui.ctx().egui_wants_keyboard_input() {
+    if keys_ok(ui.ctx()) {
         y += lines;
     }
     y = y.clamp(0.0, max_scroll);
@@ -368,14 +419,47 @@ fn continuous(app: &mut App, ui: &mut Ui, rect: Rect, title: &str) {
             }
         }
     }
+    surface_ring(ui, &p, &r, rect);
     if seen != (first, last) {
         app.reader_pages();
     }
 }
 
+/// The page is one stop of the Tab key. With it focused, the arrows turn pages
+/// instead of moving the focus to the next control.
+fn surface(ui: &Ui, r: &egui::Response, title: &str, page: usize, total: usize) {
+    let name = format!("{title}, {}", tf("Page {} of {}", &[&(page + 1), &total]));
+    widgets::label_a11y(r, Role::Image, &name);
+    let ctx = ui.ctx();
+    ctx.data_mut(|d| d.insert_temp(egui::Id::new("reader-surface"), r.id));
+    if r.has_focus() {
+        let filter =
+            egui::EventFilter { horizontal_arrows: true, vertical_arrows: true, ..Default::default() };
+        ctx.memory_mut(|m| m.set_focus_lock_filter(r.id, filter));
+    }
+}
+
+/// The ring around the page while it has the keyboard focus.
+fn surface_ring(ui: &Ui, p: &theme::Palette, r: &egui::Response, rect: Rect) {
+    if r.has_focus() {
+        let ring = rect.shrink(1.0);
+        ui.painter().rect_stroke(ring, 0.0, egui::Stroke::new(2.0, p.tint), egui::StrokeKind::Inside);
+    }
+}
+
+/// Whether the reader's own keys apply: nothing is being typed, and the focus is
+/// nowhere or on the page, not on a button that wants Space or an arrow itself.
+fn keys_ok(ctx: &egui::Context) -> bool {
+    if ctx.text_edit_focused() {
+        return false;
+    }
+    let surface = ctx.data(|d| d.get_temp::<egui::Id>(egui::Id::new("reader-surface")));
+    ctx.memory(|m| m.focused()).is_none_or(|f| Some(f) == surface)
+}
+
 fn keys(app: &mut App, ui: &Ui) {
     let ctx = ui.ctx();
-    if ctx.egui_wants_keyboard_input() {
+    if !keys_ok(ctx) {
         return;
     }
     let pressed = |k: Key| ctx.input(|i| i.key_pressed(k) && !i.modifiers.any());

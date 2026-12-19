@@ -217,6 +217,7 @@ impl App {
     pub(super) fn reader_opened(&mut self, r: Result<Book, cbz::Error>) {
         match r {
             Ok(book) => {
+                self.reader_unanswered();
                 // The book that was open keeps its place.
                 self.reader_sync(true);
                 self.reader_id += 1;
@@ -316,9 +317,18 @@ impl App {
         None
     }
 
+    /// A question about marking a chapter that is still open goes away with the
+    /// book, and the book is not asked about again, so say what happened.
+    fn reader_unanswered(&mut self) {
+        if self.reader.as_ref().is_some_and(|r| r.prompt.is_some()) {
+            self.say(t("Not marked as read. You can do it from My Manga."));
+        }
+    }
+
     /// Closes the book once its view is no longer on the route.
     pub(super) fn reader_closed(&mut self) {
         if !self.routes.contains(&Route::Reader) {
+            self.reader_unanswered();
             self.reader_sync(true);
             self.reader = None;
             self.shelf_load();
