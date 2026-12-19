@@ -637,3 +637,8 @@ New list…|Nueva lista…|Nouvelle liste…|Neue Liste…|Nuova lista…|Ny lis
 Tidy up|Limpiar|Nettoyer|Aufräumen|Ripulisci|Rydd opp|정리
 Not now|Ahora no|Pas maintenant|Jetzt nicht|Non ora|Ikke nå|나중에
 Several calendars called Kuro were found. Open the settings to keep just one.|Hay varios calendarios llamados Kuro. Abre los ajustes para dejar solo uno.|Plusieurs agendas nommés Kuro ont été trouvés. Ouvre les réglages pour n’en garder qu’un.|Mehrere Kalender namens Kuro gefunden. Öffne die Einstellungen, um nur einen zu behalten.|Trovati più calendari chiamati Kuro. Apri le impostazioni per tenerne solo uno.|Flere kalendere som heter Kuro ble funnet. Åpne innstillingene for å beholde bare én.|Kuro라는 캘린더가 여러 개 있습니다. 설정에서 하나만 남기세요.
+Warn before a premiere|Avisar antes de un estreno|Prévenir avant une sortie|Vor einer Premiere warnen|Avvisa prima di un debutto|Varsle før en premiere|첫 방영 전에 알림
+{} days before|{} días antes|{} jours avant|{} Tage vorher|{} giorni prima|{} dager før|{}일 전
+Premieres in {} days|Se estrena en {} días|Sort dans {} jours|Erscheint in {} Tagen|Esce tra {} giorni|Utgis om {} dager|{}일 후 공개
+Premieres tomorrow|Se estrena mañana|Sort demain|Erscheint morgen|Esce domani|Utgis i morgen|내일 공개
+Premieres today|Se estrena hoy|Sort aujourd'hui|Erscheint heute|Esce oggi|Utgis i dag|오늘 공개

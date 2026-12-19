@@ -410,6 +410,15 @@ fn notifications(app: &mut App, ui: &mut Ui) {
             separator(ui, &p);
             toggle_row(ui, &p, icons::SPARKLE, t("Premieres"), &mut n.premieres);
             separator(ui, &p);
+            ui.add_enabled_ui(n.premieres, |ui| {
+                let days = [0, 1, 2, 3, 7, 14];
+                let label = t("Warn before a premiere");
+                select_row(ui, &p, icons::CALENDAR_BLANK, label, &mut n.premiere_days, &days, |d| match d {
+                    0 => t("Off").to_owned(),
+                    d => tf("{} days before", &[&d]),
+                });
+            });
+            separator(ui, &p);
             toggle_row(ui, &p, icons::FLAG, t("Finales"), &mut n.finished);
             separator(ui, &p);
             toggle_row(

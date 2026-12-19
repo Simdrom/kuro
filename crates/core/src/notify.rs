@@ -2,13 +2,15 @@
 
 use jiff::tz::TimeZone;
 
-use crate::model::{FuzzyDate, ListEntry, ListStatus, MediaKind, ReleaseStatus};
+use crate::model::{FuzzyDate, ListEntry, ListStatus, Media, MediaKind, ReleaseStatus};
 use crate::settings::NotificationSettings;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Event {
     Episode(u32),
     Premiere,
+    /// The premiere is this many days away.
+    PremiereSoon(u32),
     Finished,
 }
 
@@ -29,6 +31,24 @@ fn local_at(d: FuzzyDate, hour: i8, tz: &TimeZone) -> Option<i64> {
     Some(at.as_second())
 }
 
+/// When a series not yet out premieres; `None` if the date is only a year or month.
+fn premiere_at(m: &Media, hour: i8, tz: &TimeZone) -> Option<i64> {
+    match m.next_airing {
+        Some(n) if n.episode == 1 => Some(n.at),
+        Some(_) => None,
+        None if m.release == ReleaseStatus::NotYetReleased => m.start.and_then(|d| local_at(d, hour, tz)),
+        None => None,
+    }
+}
+
+/// Whole calendar days from today until the premiere, if it is still ahead.
+pub fn days_until_premiere(m: &Media, now: i64, tz: &TimeZone) -> Option<u32> {
+    let at = premiere_at(m, 0, tz)?;
+    let day = |t: i64| Some(jiff::Timestamp::from_second(t).ok()?.to_zoned_datetime(tz.clone()).date());
+    let days = (day(at)? - day(now)?).get_days();
+    u32::try_from(days).ok()
+}
+
 /// Every notification for `entries`, past or future, that settings allow.
 pub fn plan(entries: &[ListEntry], s: &NotificationSettings, tz: &TimeZone) -> Vec<Due> {
     let mut out = Vec::new();
@@ -43,13 +63,29 @@ pub fn plan(entries: &[ListEntry], s: &NotificationSettings, tz: &TimeZone) -> V
             ListStatus::Planning => s.include_planning,
             _ => false,
         };
-        if !wanted || s.muted.contains(&m.media_ref()) {
+        // A series about to premiere is usually in Planning, whatever `include_planning` says.
+        let soon = s.premieres
+            && s.premiere_days > 0
+            && matches!(e.status, ListStatus::Current | ListStatus::Planning)
+            && premiere_at(m, hour, tz).is_some();
+        if !(wanted || soon) || s.muted.contains(&m.media_ref()) {
             continue;
         }
         let mut push = |suffix: String, at, event| {
             let key = format!("{}:{}:{suffix}", m.service.key(), m.id);
             out.push(Due { key, at, event, entry: e.clone() });
         };
+        if soon && let Some(at) = premiere_at(m, hour, tz) {
+            let ahead = i64::from(s.premiere_days) * 86_400;
+            push(
+                format!("premiere-soon:{}", s.premiere_days),
+                at - ahead,
+                Event::PremiereSoon(s.premiere_days),
+            );
+        }
+        if !wanted {
+            continue;
+        }
         if let Some(n) = m.next_airing {
             let at = n.at + i64::from(s.delay_minutes) * 60;
             if n.episode == 1 && s.premieres {
@@ -121,8 +157,9 @@ mod tests {
 
     #[test]
     fn premiere_and_finale() {
-        assert_eq!(plan(&[airing(1, 1, 10, Some(12))], &on(), &TimeZone::UTC)[0].event, Event::Premiere);
-        let p = plan(&[airing(1, 12, 10, Some(12))], &on(), &TimeZone::UTC);
+        let s = NotificationSettings { premiere_days: 0, ..on() };
+        assert_eq!(plan(&[airing(1, 1, 10, Some(12))], &s, &TimeZone::UTC)[0].event, Event::Premiere);
+        let p = plan(&[airing(1, 12, 10, Some(12))], &s, &TimeZone::UTC);
         assert!(p.iter().any(|d| d.event == Event::Finished));
     }
 
@@ -148,8 +185,73 @@ mod tests {
                 ..Media::default()
             })
         };
-        let s = NotificationSettings { date_hour: 9, ..on() };
+        let s = NotificationSettings { date_hour: 9, premiere_days: 0, ..on() };
         let at = "2027-01-02T09:00:00Z".parse::<jiff::Timestamp>().unwrap().as_second();
         assert_eq!(plan(&[e], &s, &TimeZone::UTC)[0].at, at);
+    }
+
+    fn unreleased(status: ListStatus, start: &str) -> ListEntry {
+        ListEntry {
+            status,
+            ..ListEntry::new(Media {
+                id: 7,
+                release: ReleaseStatus::NotYetReleased,
+                start: FuzzyDate::parse(start),
+                ..Media::default()
+            })
+        }
+    }
+    fn ts(s: &str) -> i64 {
+        s.parse::<jiff::Timestamp>().unwrap().as_second()
+    }
+    fn soon(p: &[Due]) -> Vec<&Due> {
+        p.iter().filter(|d| matches!(d.event, Event::PremiereSoon(_))).collect()
+    }
+
+    #[test]
+    fn premiere_soon_fires_once_inside_its_window() {
+        let e = unreleased(ListStatus::Current, "2027-01-10");
+        let p = plan(&[e], &on(), &TimeZone::UTC);
+        let d = soon(&p)[0].clone();
+        assert_eq!(d.event, Event::PremiereSoon(3));
+        assert_eq!(d.key, "anilist:7:premiere-soon:3");
+        let at = ts("2027-01-07T10:00:00Z");
+        assert_eq!(d.at, at);
+        assert!(due(p.clone(), at - 1, |_| false).iter().all(|x| x.event != Event::PremiereSoon(3)));
+        assert!(due(p.clone(), at + 60, |_| false).iter().any(|x| x.event == Event::PremiereSoon(3)));
+        assert!(due(p.clone(), at + 60, |k| k == d.key).is_empty());
+        assert!(due(p, at + MAX_AGE + 1, |_| false).is_empty());
+    }
+
+    #[test]
+    fn premiere_soon_ignores_include_planning_but_not_other_events() {
+        let s = NotificationSettings { include_planning: false, ..on() };
+        let p = plan(&[unreleased(ListStatus::Planning, "2027-01-10")], &s, &TimeZone::UTC);
+        assert_eq!(p.len(), 1);
+        assert_eq!(p[0].event, Event::PremiereSoon(3));
+        assert!(plan(&[unreleased(ListStatus::Dropped, "2027-01-10")], &s, &TimeZone::UTC).is_empty());
+    }
+
+    #[test]
+    fn premiere_soon_needs_an_exact_date_and_a_setting() {
+        let vague = unreleased(ListStatus::Planning, "2027-01");
+        assert!(plan(&[vague], &on(), &TimeZone::UTC).is_empty());
+        let e = unreleased(ListStatus::Planning, "2027-01-10");
+        let off = NotificationSettings { premiere_days: 0, ..on() };
+        assert!(soon(&plan(std::slice::from_ref(&e), &off, &TimeZone::UTC)).is_empty());
+        let mut muted = on();
+        muted.muted.push(e.media.media_ref());
+        assert!(plan(&[e], &muted, &TimeZone::UTC).is_empty());
+    }
+
+    #[test]
+    fn countdown_counts_calendar_days() {
+        let e = unreleased(ListStatus::Planning, "2027-01-10");
+        let now = ts("2027-01-05T23:00:00Z");
+        assert_eq!(days_until_premiere(&e.media, now, &TimeZone::UTC), Some(5));
+        assert_eq!(days_until_premiere(&e.media, ts("2027-01-10T08:00:00Z"), &TimeZone::UTC), Some(0));
+        assert_eq!(days_until_premiere(&e.media, ts("2027-01-11T08:00:00Z"), &TimeZone::UTC), None);
+        let vague = unreleased(ListStatus::Planning, "2027-01");
+        assert_eq!(days_until_premiere(&vague.media, now, &TimeZone::UTC), None);
     }
 }
