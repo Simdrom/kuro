@@ -85,18 +85,30 @@ pub enum Status {
 }
 
 /// Checks every book. `search` lists folders where a moved book may have gone.
+///
+/// Each of those folders is listed once however many books are missing: a drive
+/// that is gone makes every book of it missing at once, and listing the folders
+/// again for each one would keep the disk busy for minutes.
 pub fn report(books: &[Book], search: &[PathBuf]) -> Vec<(i64, Status)> {
-    books.iter().map(|b| (b.id, status(b, search))).collect()
+    let mut listing: Option<Vec<Candidate>> = None;
+    books
+        .iter()
+        .map(|b| (b.id, check(b, || listing.get_or_insert_with(|| scan(search)).as_slice())))
+        .collect()
 }
 
 pub fn status(book: &Book, search: &[PathBuf]) -> Status {
+    check(book, || scan(search))
+}
+
+fn check<L: AsRef<[Candidate]>>(book: &Book, listing: impl FnOnce() -> L) -> Status {
     match std::fs::metadata(&book.path) {
         Ok(m) if matches_kind(book.kind, m.is_dir()) => return Status::Present,
         Ok(_) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(_) => return Status::Unknown,
     }
-    match find_moved(book, search) {
+    match find_in(book, listing().as_ref()) {
         Some(p) => Status::Moved(p),
         None => Status::Missing,
     }
@@ -106,38 +118,57 @@ fn matches_kind(kind: BookKind, is_dir: bool) -> bool {
     is_dir == (kind == BookKind::Folder)
 }
 
+/// What was found in a folder where a moved book may be.
+struct Candidate {
+    path: PathBuf,
+    /// The file name, lowercase.
+    name: String,
+    is_dir: bool,
+    len: u64,
+}
+
+/// Lists `dirs`, at most [`MAX_SCANNED`] entries each.
+fn scan(dirs: &[PathBuf]) -> Vec<Candidate> {
+    let mut out = Vec::new();
+    for dir in dirs {
+        let Ok(read) = std::fs::read_dir(dir) else { continue };
+        for entry in read.flatten().take(MAX_SCANNED) {
+            let Some(name) = entry.file_name().to_str().map(str::to_lowercase) else { continue };
+            let Ok(meta) = entry.metadata() else { continue };
+            out.push(Candidate { path: entry.path(), name, is_dir: meta.is_dir(), len: meta.len() });
+        }
+    }
+    out
+}
+
 /// A file or folder with the book's name directly inside one of `dirs`. The size
 /// must match when it is known. Only a single candidate counts: a guess between
 /// two would silently open the wrong book.
 pub fn find_moved(book: &Book, dirs: &[PathBuf]) -> Option<PathBuf> {
+    find_in(book, &scan(dirs))
+}
+
+fn find_in(book: &Book, listing: &[Candidate]) -> Option<PathBuf> {
     let name = book.path.file_name()?.to_str()?.to_lowercase();
-    let mut found: Option<PathBuf> = None;
-    for dir in dirs {
-        let Ok(read) = std::fs::read_dir(dir) else { continue };
-        for entry in read.flatten().take(MAX_SCANNED) {
-            if entry.file_name().to_str().map(str::to_lowercase).as_deref() != Some(name.as_str()) {
-                continue;
-            }
-            let Ok(meta) = entry.metadata() else { continue };
-            if !matches_kind(book.kind, meta.is_dir()) {
-                continue;
-            }
-            if let (Some(want), false) = (book.size, meta.is_dir())
-                && meta.len() != want
-            {
-                continue;
-            }
-            let path = entry.path();
-            if path == book.path || found.as_ref().is_some_and(|f| *f == path) {
-                continue;
-            }
-            if found.is_some() {
-                return None;
-            }
-            found = Some(path);
+    let mut found: Option<&PathBuf> = None;
+    for c in listing {
+        if c.name != name || !matches_kind(book.kind, c.is_dir) {
+            continue;
         }
+        if let (Some(want), false) = (book.size, c.is_dir)
+            && c.len != want
+        {
+            continue;
+        }
+        if c.path == book.path || found == Some(&c.path) {
+            continue;
+        }
+        if found.is_some() {
+            return None;
+        }
+        found = Some(&c.path);
     }
-    found
+    found.cloned()
 }
 
 /// Whether `path` is a plausible place to keep a book: absolute, no `..`.
@@ -267,6 +298,29 @@ mod tests {
         gone.id = 2;
         let r = report(&[book(dir.path(), BookKind::Folder, None), gone], &[]);
         assert_eq!(r, [(1, Status::Present), (2, Status::Missing)]);
+    }
+
+    #[test]
+    fn many_missing_books_are_all_found_in_one_listing() {
+        let old = tempfile::tempdir().unwrap();
+        let new = tempfile::tempdir().unwrap();
+        let mut books = Vec::new();
+        for i in 0..300 {
+            std::fs::write(new.path().join(format!("b{i}.cbz")), b"x").unwrap();
+            let mut b = book(&old.path().join(format!("b{i}.cbz")), BookKind::Archive, Some(1));
+            b.id = i + 1;
+            books.push(b);
+        }
+        // One that is nowhere, and a name that two folders share is not guessed.
+        let mut lost = book(&old.path().join("lost.cbz"), BookKind::Archive, None);
+        lost.id = 999;
+        books.push(lost);
+        let r = report(&books, &[new.path().to_owned(), old.path().to_owned()]);
+        assert_eq!(r.len(), 301);
+        for (id, status) in &r[..300] {
+            assert_eq!(*status, Status::Moved(new.path().join(format!("b{}.cbz", id - 1))));
+        }
+        assert_eq!(r[300].1, Status::Missing);
     }
 
     #[test]

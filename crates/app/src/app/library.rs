@@ -22,6 +22,8 @@ pub struct Shelf {
     /// What the disk said last; a book without an entry has not been checked yet.
     pub status: HashMap<i64, Status>,
     pub checking: bool,
+    /// The books changed while a check was running; look again once it is done.
+    pub recheck: bool,
 }
 
 impl Shelf {
@@ -81,6 +83,11 @@ impl App {
             self.shelf.status.clear();
             return;
         }
+        // One check at a time: a slow drive must not pile up threads each time the tab opens.
+        if self.shelf.checking {
+            self.shelf.recheck = true;
+            return;
+        }
         self.shelf.checking = true;
         let search = search_dirs(&self.shelf.books);
         self.bg.check_library(self.shelf.books.clone(), search);
@@ -89,6 +96,9 @@ impl App {
     pub(super) fn shelf_status(&mut self, report: Vec<(i64, Status)>) {
         self.shelf.checking = false;
         self.shelf.status = report.into_iter().collect();
+        if std::mem::take(&mut self.shelf.recheck) {
+            self.shelf_refresh();
+        }
     }
 
     /// A book picked to be added, not opened.
