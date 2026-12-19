@@ -114,9 +114,7 @@ impl Backend {
     pub fn pick_comic(&self) {
         let reply = self.reply();
         std::thread::spawn(move || {
-            let Some(path) =
-                rfd::FileDialog::new().add_filter("Comics", BOOK_EXTENSIONS).pick_file()
-            else {
+            let Some(path) = rfd::FileDialog::new().add_filter("Comics", BOOK_EXTENSIONS).pick_file() else {
                 return;
             };
             reply.send(Event::ComicOpened(crate::cbz::open_book(&path)));

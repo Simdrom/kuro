@@ -42,7 +42,7 @@ pub const MAX_FILE: u64 = 512 * 1024 * 1024;
 /// Pages in the document.
 pub const MAX_PAGES: usize = 5_000;
 /// Pixels on the long side of a drawn page.
-pub const TARGET_SIDE: f32 = 2_400.0;
+pub const TARGET_SIDE: f32 = 2_048.0;
 /// A tiny page is not blown up more than this.
 const MAX_SCALE: f32 = 8.0;
 /// Time one page (or opening the file) may take.
@@ -236,12 +236,11 @@ fn check_image(stream: &Stream<'_>) -> Result<(), Error> {
         return Err(Error::TooLarge);
     }
     // A JPEG says its own size too, and the dictionary may lie about it.
-    if stream.filters().first() == Some(&hayro::hayro_syntax::Filter::DctDecode) {
-        if let Some((jw, jh)) = jpeg_size(&stream.raw_data())
-            && u64::from(jw) * u64::from(jh) > MAX_PIXELS
-        {
-            return Err(Error::TooLarge);
-        }
+    if stream.filters().first() == Some(&hayro::hayro_syntax::Filter::DctDecode)
+        && let Some((jw, jh)) = jpeg_size(&stream.raw_data())
+        && u64::from(jw) * u64::from(jh) > MAX_PIXELS
+    {
+        return Err(Error::TooLarge);
     }
     Ok(())
 }
@@ -382,8 +381,11 @@ mod tests {
             out.extend(format!("{o:010} 00000 n \n").into_bytes());
         }
         out.extend(
-            format!("trailer\n<< /Size {} /Root 1 0 R {trailer_extra} >>\nstartxref\n{xref}\n%%EOF\n", objects.len() + 1)
-                .into_bytes(),
+            format!(
+                "trailer\n<< /Size {} /Root 1 0 R {trailer_extra} >>\nstartxref\n{xref}\n%%EOF\n",
+                objects.len() + 1
+            )
+            .into_bytes(),
         );
         out
     }
@@ -410,7 +412,8 @@ mod tests {
         assert_eq!(jpeg_size(&jpeg_header(60_000, 40_000)), Some((60_000, 40_000)));
         let real = jpeg([1, 2, 3]);
         assert_eq!(jpeg_size(&real), Some((16, 16)));
-        for bad in [&b""[..], b"\xFF\xD8", b"\xFF\xD8\xFF", b"not a jpeg at all", b"\xFF\xD8\xFF\xE0\x00\x00"] {
+        for bad in [&b""[..], b"\xFF\xD8", b"\xFF\xD8\xFF", b"not a jpeg at all", b"\xFF\xD8\xFF\xE0\x00\x00"]
+        {
             assert_eq!(jpeg_size(bad), None);
         }
         // Cut anywhere in a real header, nothing panics.
@@ -426,7 +429,9 @@ mod tests {
         for i in [0, 1, 99, 4_999] {
             assert_eq!(page_index(&page_name(i)), Some(i));
         }
-        for bad in ["", "page-0000.png", "page-x.png", "../page-0001.png", "page-0001.jpg", "1.png", "page--1.png"] {
+        for bad in
+            ["", "page-0000.png", "page-x.png", "../page-0001.png", "page-0001.jpg", "1.png", "page--1.png"]
+        {
             assert_eq!(page_index(bad), None, "{bad}");
             assert!(page_name(0).starts_with("page-") && cbz::is_page_name(&page_name(0)));
         }
@@ -453,8 +458,8 @@ mod tests {
         assert!(near(colours[2], [0, 0, 255]), "{colours:?}");
         // 200 x 300 points: the long side is brought to the target, never over a texture.
         let [w, h] = drawn(&path, 0).resolution();
-        assert_eq!(h, 2_400);
-        assert_eq!(w, 1_600);
+        assert_eq!(h, 2_048);
+        assert_eq!(w, 1_365);
     }
 
     #[test]
@@ -489,10 +494,10 @@ mod tests {
         // 10 points are blown up, but not past the cap on the scale.
         assert_eq!(drawn(&path, 0).resolution(), [80, 80]);
         let [w, h] = drawn(&path, 1).resolution();
-        assert_eq!(w, 2_400);
-        assert!((299..=301).contains(&h), "{h}");
+        assert_eq!(w, 2_048);
+        assert!((255..=257).contains(&h), "{h}");
         let [w, h] = drawn(&path, 2).resolution();
-        assert_eq!([w, h], [2_400, 2_400]);
+        assert_eq!([w, h], [2_048, 2_048]);
     }
 
     #[test]
@@ -520,7 +525,9 @@ mod tests {
     #[test]
     fn an_image_declaring_a_huge_picture_is_refused_before_it_is_decoded() {
         let dir = tempfile::tempdir().unwrap();
-        for claims in [(100_000, 100_000), (20_000, 20_000), (9_000, 9_000), (u64::from(u32::MAX), u64::from(u32::MAX))] {
+        for claims in
+            [(100_000, 100_000), (20_000, 20_000), (9_000, 9_000), (u64::from(u32::MAX), u64::from(u32::MAX))]
+        {
             let mut p = spec(Content::Image([1, 2, 3]));
             p.claims = Some(claims);
             let path = file(dir.path(), &build(&[p]));
@@ -542,15 +549,16 @@ mod tests {
     #[test]
     fn a_jpeg_that_declares_more_than_its_dictionary_is_refused() {
         let dir = tempfile::tempdir().unwrap();
-        let mut objects = Vec::new();
-        objects.push(b"<< /Type /Catalog /Pages 2 0 R >>".to_vec());
-        objects.push(b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec());
-        objects.push(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>".to_vec());
-        objects.push(stream("", b"q 100 0 0 100 0 0 cm /Im0 Do Q"));
-        objects.push(stream(
+        let objects = vec![
+            b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec(),
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>".to_vec(),
+            stream("", b"q 100 0 0 100 0 0 cm /Im0 Do Q"),
+            stream(
             "/Type /XObject /Subtype /Image /Width 10 /Height 10 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode",
             &jpeg_header(60_000, 60_000),
-        ));
+        ),
+        ];
         let path = file(dir.path(), &assemble(&objects, ""));
         assert_eq!(read_page(&path, &page_name(0)), Err(Error::TooLarge));
     }
@@ -559,19 +567,20 @@ mod tests {
     fn a_form_inside_a_form_is_followed_and_a_cycle_is_cut() {
         let dir = tempfile::tempdir().unwrap();
         // Page -> form 5 -> (image 6 declaring too much, and form 5 again).
-        let mut objects = Vec::new();
-        objects.push(b"<< /Type /Catalog /Pages 2 0 R >>".to_vec());
-        objects.push(b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec());
-        objects.push(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /F 5 0 R >> >> /Contents 4 0 R >>".to_vec());
-        objects.push(stream("", b"/F Do"));
-        objects.push(stream(
+        let mut objects = vec![
+            b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec(),
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /F 5 0 R >> >> /Contents 4 0 R >>".to_vec(),
+            stream("", b"/F Do"),
+            stream(
             "/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Resources << /XObject << /F 5 0 R /I 6 0 R >> >>",
             b"/F Do /I Do",
-        ));
-        objects.push(stream(
+        ),
+            stream(
             "/Type /XObject /Subtype /Image /Width 50000 /Height 50000 /ColorSpace /DeviceGray /BitsPerComponent 8",
             b"x",
-        ));
+        ),
+        ];
         let path = file(dir.path(), &assemble(&objects, ""));
         let started = std::time::Instant::now();
         assert_eq!(read_page(&path, &page_name(0)), Err(Error::TooLarge));
@@ -623,7 +632,10 @@ mod tests {
         ];
         let path = file(
             dir.path(),
-            &assemble(&objects, "/Encrypt 4 0 R /ID [<00112233445566778899aabbccddeeff> <00112233445566778899aabbccddeeff>]"),
+            &assemble(
+                &objects,
+                "/Encrypt 4 0 R /ID [<00112233445566778899aabbccddeeff> <00112233445566778899aabbccddeeff>]",
+            ),
         );
         assert_eq!(open(&path), Err(Error::Encrypted));
         assert_eq!(read_page(&path, &page_name(0)), Err(Error::Encrypted));
