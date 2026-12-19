@@ -51,6 +51,40 @@ pub enum AppIcon {
     Mono,
 }
 
+/// How the pages of a local comic are laid out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ReadMode {
+    /// One page at a time, turning to the right.
+    #[default]
+    Paged,
+    /// One page at a time, turning to the left (manga).
+    PagedRtl,
+    /// All pages in one vertical scroll.
+    Continuous,
+}
+
+impl ReadMode {
+    pub const ALL: [Self; 3] = [Self::Paged, Self::PagedRtl, Self::Continuous];
+}
+
+/// How big a page is drawn, before zoom.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ReadFit {
+    /// The whole page in view.
+    #[default]
+    Window,
+    Width,
+    Height,
+    /// One image pixel per screen pixel.
+    Actual,
+}
+
+impl ReadFit {
+    pub const ALL: [Self; 4] = [Self::Window, Self::Width, Self::Height, Self::Actual];
+}
+
 /// How much room rows and lists take.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -402,6 +436,11 @@ pub struct Settings {
     pub check_updates: bool,
     /// A version the user chose not to be told about again.
     pub skipped_version: String,
+    // Local reader
+    /// Reading mode a comic opens in.
+    pub reader_mode: ReadMode,
+    /// Page fit a comic opens with.
+    pub reader_fit: ReadFit,
 }
 
 impl Default for Settings {
@@ -465,6 +504,8 @@ impl Default for Settings {
             friends: Vec::new(),
             check_updates: true,
             skipped_version: String::new(),
+            reader_mode: ReadMode::default(),
+            reader_fit: ReadFit::default(),
         }
     }
 }
