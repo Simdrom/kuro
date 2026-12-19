@@ -115,7 +115,7 @@ impl Backend {
         let reply = self.reply();
         std::thread::spawn(move || {
             let Some(path) =
-                rfd::FileDialog::new().add_filter("Comics", &["cbz", "zip", "cbr", "rar"]).pick_file()
+                rfd::FileDialog::new().add_filter("Comics", BOOK_EXTENSIONS).pick_file()
             else {
                 return;
             };
@@ -131,7 +131,7 @@ impl Backend {
             let path = if folder {
                 dialog.pick_folder()
             } else {
-                dialog.add_filter("Comics", &["cbz", "zip", "cbr", "rar"]).pick_file()
+                dialog.add_filter("Comics", BOOK_EXTENSIONS).pick_file()
             };
             if let Some(path) = path {
                 reply.send(Event::BookAdded(open_book(&path)));
@@ -147,7 +147,7 @@ impl Backend {
             let path = if folder {
                 dialog.pick_folder()
             } else {
-                dialog.add_filter("Comics", &["cbz", "zip", "cbr", "rar"]).pick_file()
+                dialog.add_filter("Comics", BOOK_EXTENSIONS).pick_file()
             };
             if let Some(path) = path {
                 reply.send(Event::BookLocated { id, path });
@@ -232,6 +232,9 @@ impl Drop for Permit {
 }
 
 /// A book is an archive file or a folder of images.
+/// What the file picker offers: comic archives, PDF and EPUB.
+const BOOK_EXTENSIONS: &[&str] = &["cbz", "zip", "cbr", "rar", "pdf", "epub"];
+
 fn open_book(path: &std::path::Path) -> Result<crate::cbz::Book, crate::cbz::Error> {
     if path.is_dir() { crate::folder::open(path) } else { crate::cbz::open_book(path) }
 }

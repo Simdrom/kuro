@@ -5,6 +5,7 @@ pub mod backend;
 pub mod cbr;
 pub mod cbz;
 pub mod confetti;
+pub mod epub;
 pub mod folder;
 pub mod format;
 pub mod i18n;
@@ -12,6 +13,7 @@ pub mod icon;
 pub mod icons;
 #[cfg(windows)]
 pub mod kioku_login;
+pub mod pdf;
 pub mod system;
 pub mod textures;
 pub mod theme;

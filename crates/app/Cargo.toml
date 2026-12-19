@@ -36,6 +36,8 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter"] }
 rars = { version = "0.13", default-features = false }
+hayro = "0.10"
+roxmltree = "0.21"
 
 [target.'cfg(windows)'.dependencies]
 # Kioku's Crunchyroll sign-in window (WebView2).
