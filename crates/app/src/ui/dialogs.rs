@@ -257,6 +257,10 @@ fn link_picker(app: &mut App, ctx: &Context) {
         let r =
             ui.add(egui::TextEdit::singleline(&mut pick.text).desired_width(f32::INFINITY).char_limit(200));
         r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, t("Search your manga")));
+        // The search is where typing starts, so the dialog does not open with the keyboard nowhere.
+        if ctx.memory(|m| m.focused()).is_none() {
+            r.request_focus();
+        }
         ui.add_space(8.0);
         egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 220.0).max(100.0)).show(
             ui,

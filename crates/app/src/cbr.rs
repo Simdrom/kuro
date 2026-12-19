@@ -31,6 +31,31 @@ fn limits() -> ArchiveReadOptions<'static> {
         .with_max_reader_workspace_bytes(MAX_WORKSPACE)
 }
 
+/// The name of a member as the page filter sees it.
+///
+/// RAR 1.x to 4.x made on Windows store folders as `a\b.png`, which the shared
+/// filter refuses (a backslash in a ZIP or RAR 5 name is a plain character, and
+/// on the way to a path it is how names escape a folder). For those older formats
+/// the backslash is the separator, so it is turned into `/` and the usual rules
+/// then apply: `..`, a leading separator, hidden parts and the rest are still
+/// refused, and so is a drive letter. Nothing is ever written to disk by name.
+fn page_name(meta: &rars::ArchiveMemberMeta) -> String {
+    let name = meta.name_lossy();
+    if meta.family == rars::ArchiveFamily::Rar50Plus {
+        return name;
+    }
+    legacy_name(&name)
+}
+
+fn legacy_name(name: &str) -> String {
+    let drive = name.as_bytes().get(1) == Some(&b':');
+    if drive || name.split(['/', '\\']).any(|p| p.contains(':')) {
+        // Left as it is: the backslash keeps it out, and without one it is not a page either.
+        return format!("\0{name}");
+    }
+    name.replace('\\', "/")
+}
+
 fn parse(path: &Path, wrap: fn(String) -> Error) -> Result<rars::Archive, Error> {
     let len = std::fs::metadata(path).map_err(|e| wrap(e.to_string()))?.len();
     if len > MAX_FILE {
@@ -56,7 +81,7 @@ pub fn open(path: &Path) -> Result<Book, Error> {
         if meta.is_split_before || meta.is_split_after {
             continue;
         }
-        let name = meta.name_lossy();
+        let name = page_name(meta);
         if !cbz::is_page_name(&name) {
             continue;
         }
@@ -91,7 +116,7 @@ pub fn read_page(path: &Path, name: &str) -> Result<Vec<u8>, Error> {
                 && !meta.is_encrypted
                 && !meta.is_split_before
                 && !meta.is_split_after
-                && meta.name_lossy() == name
+                && page_name(meta) == name
         })
         .last();
     let Some((index, member)) = found else {
@@ -183,6 +208,53 @@ mod tests {
         assert!(matches!(read_page(&path, "__MACOSX/1.png"), Err(Error::OutOfRange)));
     }
 
+    #[test]
+    fn folders_made_on_windows_keep_their_pages() {
+        let img = png();
+        {
+            let version = ArchiveVersion::Rar29;
+            let dir = tempfile::tempdir().unwrap();
+            let path = archive(
+                dir.path(),
+                version,
+                false,
+                &[("ch2\\10.png", &img), ("ch2\\2.png", &img), ("flat.png", &img)],
+            );
+            let book = open(&path).unwrap();
+            assert_eq!(book.pages, ["ch2/2.png", "ch2/10.png", "flat.png"]);
+            assert_eq!(read_page(&path, "ch2/10.png").unwrap(), img);
+            // The raw name does not open anything: only the normalized one is a page.
+            assert_eq!(read_page(&path, "ch2\\10.png"), Err(Error::OutOfRange));
+        }
+    }
+
+    #[test]
+    fn hostile_legacy_names_stay_out_after_the_backslash_is_a_separator() {
+        for bad in [
+            "..\\evil.png",
+            "a\\..\\..\\evil.png",
+            "\\abs.png",
+            "\\\\server\\share\\1.png",
+            "C:\\x\\y.png",
+            "C:x.png",
+            "c:/x.png",
+            "dir\\.hidden\\1.png",
+            "__MACOSX\\1.png",
+            "a\\b\\.png",
+            "a\\\0b.png",
+        ] {
+            assert!(!cbz::is_page_name(&legacy_name(bad)), "{bad:?} -> {:?}", legacy_name(bad));
+        }
+        assert_eq!(legacy_name("ch2\\10.png"), "ch2/10.png");
+        assert_eq!(legacy_name("a/b\\c.png"), "a/b/c.png");
+    }
+    #[test]
+    fn a_backslash_in_a_modern_name_is_not_a_separator() {
+        let img = png();
+        let dir = tempfile::tempdir().unwrap();
+        let path = archive(dir.path(), ArchiveVersion::Rar50, false, &[("a\\1.png", &img), ("ok.png", &img)]);
+        assert_eq!(open(&path).unwrap().pages, ["ok.png"]);
+    }
     #[test]
     fn archives_without_images_and_bad_files_are_errors() {
         let dir = tempfile::tempdir().unwrap();

@@ -160,7 +160,9 @@ impl Backend {
     pub fn check_library(&self, books: Vec<kuro_core::library::Book>, search: Vec<PathBuf>) {
         let reply = self.reply();
         std::thread::spawn(move || {
-            reply.send(Event::LibraryStatus(kuro_core::library::report(&books, &search)));
+            // Whatever happens, the answer comes back: the screen waits for it to check again.
+            let run = std::panic::AssertUnwindSafe(|| kuro_core::library::report(&books, &search));
+            reply.send(Event::LibraryStatus(std::panic::catch_unwind(run).unwrap_or_default()));
         });
     }
 
@@ -173,6 +175,7 @@ impl Backend {
     pub fn comic_page(&self, id: u64, path: PathBuf, index: usize, name: String) {
         let reply = self.reply();
         std::thread::spawn(move || {
+            let _turn = Permit::wait();
             let bytes = if path.is_dir() {
                 crate::folder::read_page(&path, &name)
             } else {
@@ -195,6 +198,36 @@ impl Backend {
             };
             reply.send(Event::ImportText(r));
         });
+    }
+}
+
+/// Pages being read and decoded at once. A decoded page is tens of MB, and a held
+/// arrow key asks for a page every few milliseconds; the rest wait their turn
+/// holding nothing but their name.
+const MAX_DECODING: usize = 3;
+
+/// A place in the line of pages being decoded; freed when dropped.
+struct Permit;
+
+static DECODING: (Mutex<usize>, std::sync::Condvar) = (Mutex::new(0), std::sync::Condvar::new());
+
+impl Permit {
+    fn wait() -> Self {
+        let (count, free) = &DECODING;
+        let mut n = count.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        while *n >= MAX_DECODING {
+            n = free.wait(n).unwrap_or_else(std::sync::PoisonError::into_inner);
+        }
+        *n += 1;
+        Self
+    }
+}
+
+impl Drop for Permit {
+    fn drop(&mut self) {
+        let (count, free) = &DECODING;
+        *count.lock().unwrap_or_else(std::sync::PoisonError::into_inner) -= 1;
+        free.notify_one();
     }
 }
 
@@ -272,6 +305,27 @@ fn encode(img: &image::DynamicImage) -> Option<Vec<u8>> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn only_a_few_pages_decode_at_once() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static NOW: AtomicUsize = AtomicUsize::new(0);
+        static MOST: AtomicUsize = AtomicUsize::new(0);
+        let threads: Vec<_> = (0..24)
+            .map(|_| {
+                std::thread::spawn(|| {
+                    let _turn = Permit::wait();
+                    let n = NOW.fetch_add(1, Ordering::SeqCst) + 1;
+                    MOST.fetch_max(n, Ordering::SeqCst);
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                    NOW.fetch_sub(1, Ordering::SeqCst);
+                })
+            })
+            .collect();
+        for t in threads {
+            t.join().unwrap();
+        }
+        assert!((1..=MAX_DECODING).contains(&MOST.load(Ordering::SeqCst)));
+    }
     #[test]
     fn hostile_images_are_rejected() {
         assert!(decode_image(b"not an image").is_none());

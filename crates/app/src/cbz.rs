@@ -137,14 +137,24 @@ pub fn read_page(path: &Path, name: &str) -> Result<Vec<u8>, Error> {
     Ok(bytes)
 }
 
+/// Pixels in a page, as its header declares them. A small file can declare a
+/// huge picture, and decoding it would ask for gigabytes.
+pub const MAX_PIXELS: u64 = 80_000_000;
+
 /// Decodes a page, shrinking it to fit a texture.
 pub fn decode(bytes: &[u8]) -> Result<ColorImage, Error> {
+    let guess =
+        || image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().map_err(page_error);
+    // The size is read from the header first, and nothing is allocated for a page that is too big.
+    let (width, height) = guess()?.into_dimensions().map_err(page_error)?;
+    if u64::from(width) * u64::from(height) > MAX_PIXELS {
+        return Err(Error::TooLarge);
+    }
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(20_000);
     limits.max_image_height = Some(20_000);
     limits.max_alloc = Some(512 * 1024 * 1024);
-    let mut reader =
-        image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().map_err(page_error)?;
+    let mut reader = guess()?;
     reader.limits(limits);
     let mut img = reader.decode().map_err(page_error)?;
     if img.width().max(img.height()) > MAX_SIDE {
@@ -303,6 +313,66 @@ mod tests {
         assert!(matches!(open(&dir.path().join("missing.cbz")), Err(Error::Open(_))));
     }
 
+    /// A PNG that declares `w` x `h` pixels and holds no data at all.
+    fn declared_png(w: u32, h: u32) -> Vec<u8> {
+        fn crc(data: &[u8]) -> u32 {
+            let mut c = 0xFFFF_FFFFu32;
+            for b in data {
+                c ^= u32::from(*b);
+                for _ in 0..8 {
+                    c = if c & 1 == 1 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 };
+                }
+            }
+            !c
+        }
+        fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], body: &[u8]) {
+            out.extend((body.len() as u32).to_be_bytes());
+            let start = out.len();
+            out.extend(kind);
+            out.extend(body);
+            let sum = crc(&out[start..]);
+            out.extend(sum.to_be_bytes());
+        }
+        let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
+        let mut ihdr = Vec::new();
+        ihdr.extend(w.to_be_bytes());
+        ihdr.extend(h.to_be_bytes());
+        ihdr.extend([8, 6, 0, 0, 0]);
+        chunk(&mut out, b"IHDR", &ihdr);
+        chunk(&mut out, b"IDAT", &[0x78, 0x9c, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01]);
+        chunk(&mut out, b"IEND", &[]);
+        out
+    }
+
+    #[test]
+    fn a_small_file_declaring_a_huge_picture_is_refused_before_decoding() {
+        let started = std::time::Instant::now();
+        for (w, h) in [(100_000, 100_000), (20_000, 20_000), (9_000, 9_000)] {
+            let bytes = declared_png(w, h);
+            assert!(bytes.len() < 100);
+            assert_eq!(decode(&bytes).err(), Some(Error::TooLarge), "{w}x{h}");
+        }
+        assert!(decode(&declared_png(u32::MAX, u32::MAX)).is_err());
+        // Within the pixel budget but with nothing behind the header: an error, not a crash.
+        assert!(matches!(decode(&declared_png(4_000, 4_000)), Err(Error::Page(_))));
+        assert!(started.elapsed().as_secs() < 5);
+    }
+
+    #[test]
+    fn a_big_page_within_the_budget_is_shrunk_to_a_texture() {
+        let img = image::RgbaImage::from_pixel(5_000, 6_000, image::Rgba([1, 2, 3, 255]));
+        let mut out = Vec::new();
+        img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).unwrap();
+        let [w, h] = decode(&out).unwrap().resolution();
+        assert_eq!(w.max(h), MAX_SIDE as usize);
+        // A very long strip keeps its proportions.
+        let strip = image::RgbaImage::from_pixel(100, 9_000, image::Rgba([1, 2, 3, 255]));
+        let mut out = Vec::new();
+        strip.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).unwrap();
+        let [w, h] = decode(&out).unwrap().resolution();
+        assert_eq!(h, MAX_SIDE as usize);
+        assert!((40..=50).contains(&w), "{w}");
+    }
     #[test]
     fn too_many_entries_are_refused() {
         let dir = tempfile::tempdir().unwrap();

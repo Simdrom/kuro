@@ -26,7 +26,11 @@ impl App {
                 None => Some(String::new()),
             };
         }
-        if self.editor.is_some() || self.confirm.is_some() || self.command.is_some() {
+        if self.editor.is_some()
+            || self.confirm.is_some()
+            || self.command.is_some()
+            || self.link_pick.is_some()
+        {
             return;
         }
         let tabs = [

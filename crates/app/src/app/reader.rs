@@ -17,6 +17,24 @@
 //! of entries `cbz` accepts. The archive is read per page from disk; nothing
 //! is extracted.
 //!
+//! # Limits, measured on paper (not on a real 1000-page book)
+//!
+//! - A decoded page is at most 4096 px on its long side: up to 64 MB of RGBA
+//!   as a texture, so about 190 MB for the 3 pages of the paged modes and
+//!   about 380 MB in continuous mode (6 pages). Typical pages are 1/4 of that.
+//! - Before decoding, the header must declare at most `cbz::MAX_PIXELS` (80 MP)
+//!   and 20 000 px a side; a PNG of 100 bytes declaring 100000 x 100000 is
+//!   refused without allocating. A page that passes can still need ~300 MB
+//!   transiently while it is decoded, then shrunk.
+//! - At most 3 pages are read and decoded at the same time (`backend::files`),
+//!   however fast pages are requested; the rest wait without holding memory.
+//! - A very long strip (say 1000 x 60000 px) is shrunk to 4096 px tall, so
+//!   it is blurry when read at full width. Tiling it is a feature, not a fix.
+//! - Displayed sizes are capped at `ui::reader::MAX_SHOWN` points a side; the
+//!   continuous scroll is an `f32`, exact to about 16 million points, which a
+//!   book of several thousand pages fitted to the width can pass (the position
+//!   is then off by a point or two, not wrong).
+//!
 //! # What is remembered
 //!
 //! The page and the [`Prefs`] of each book go to the library store, but not on
@@ -217,6 +235,7 @@ impl App {
     pub(super) fn reader_opened(&mut self, r: Result<Book, cbz::Error>) {
         match r {
             Ok(book) => {
+                self.reader_unanswered();
                 // The book that was open keeps its place.
                 self.reader_sync(true);
                 self.reader_id += 1;
@@ -316,9 +335,18 @@ impl App {
         None
     }
 
+    /// A question about marking a chapter that is still open goes away with the
+    /// book, and the book is not asked about again, so say what happened.
+    fn reader_unanswered(&mut self) {
+        if self.reader.as_ref().is_some_and(|r| r.prompt.is_some()) {
+            self.say(t("Not marked as read. You can do it from My Manga."));
+        }
+    }
+
     /// Closes the book once its view is no longer on the route.
     pub(super) fn reader_closed(&mut self) {
         if !self.routes.contains(&Route::Reader) {
+            self.reader_unanswered();
             self.reader_sync(true);
             self.reader = None;
             self.shelf_load();
