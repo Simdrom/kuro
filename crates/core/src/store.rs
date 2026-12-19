@@ -151,7 +151,7 @@ impl Store {
             // entry; `mode` is the reader's own key for the mode chosen for this book.
             db.execute_batch(
                 "BEGIN;
-                 CREATE TABLE books(id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL UNIQUE,
+                 CREATE TABLE IF NOT EXISTS books(id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL UNIQUE,
                     kind TEXT NOT NULL, title TEXT NOT NULL, pages INTEGER NOT NULL,
                     last_page INTEGER NOT NULL DEFAULT 0, mode TEXT, size INTEGER,
                     link_service TEXT, link_kind TEXT, link_id INTEGER,
