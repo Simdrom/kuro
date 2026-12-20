@@ -131,6 +131,10 @@ pub struct App {
     pub update: Option<kuro_api::updates::Release>,
     /// When GitHub is asked next whether a newer Kuro is out.
     update_at: f64,
+    /// The user asked for a check and the answer has not come yet.
+    pub update_checking: bool,
+    /// How the last asked-for check ended: `Some(true)` up to date, `Some(false)` no answer.
+    pub update_result: Option<bool>,
     /// This copy was installed by the setup, so a newer setup can replace it.
     pub installable: bool,
     /// The newer setup is being downloaded.
@@ -291,6 +295,8 @@ impl App {
             google_new: None,
             update: None,
             update_at: 0.0,
+            update_checking: false,
+            update_result: None,
             installable,
             installing: false,
             download: Default::default(),

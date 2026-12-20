@@ -100,6 +100,8 @@ pub enum Act {
     /// Puts back the change in the toast.
     Undo,
     Url(String),
+    /// Asks GitHub now whether a newer Kuro is out.
+    CheckUpdates,
     /// Downloads the newer Kuro, installs it and opens it again.
     InstallUpdate,
     Copy(String),

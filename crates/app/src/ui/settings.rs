@@ -1021,7 +1021,16 @@ fn about(app: &mut App, ui: &mut Ui) {
         } else {
             env!("CARGO_PKG_VERSION").to_owned()
         };
-        widgets::fact(ui, &p, t("Version"), &version);
+        row(ui, &p, icons::INFO, t("Version"), |ui| {
+            let label = if app.update_checking { t("Checking…") } else { t("Check for updates") };
+            let b = ui.add_enabled_ui(!app.update_checking, |ui| {
+                widgets::button(ui, &p, icons::CLOUD_ARROW_UP, label, false)
+            });
+            if b.inner.clicked() {
+                app.act(Act::CheckUpdates);
+            }
+            widgets::dim(ui, &p, version.clone());
+        });
         separator(ui, &p);
         row(ui, &p, icons::GLOBE, t("Website"), |ui| {
             if widgets::button(ui, &p, icons::ARROW_SQUARE_OUT, t("Open"), false).clicked() {
@@ -1055,6 +1064,11 @@ fn about(app: &mut App, ui: &mut Ui) {
             });
         }
     });
+    match app.update_result {
+        Some(true) => note(ui, &p, t("Kuro is up to date.")),
+        Some(false) => note(ui, &p, t("Could not check for new versions. Try again later.")),
+        None => {}
+    }
     if let Some(e) = app.update.as_ref().and(app.install_error.as_ref()) {
         note(ui, &p, &tf("The update could not be installed: {}", &[e]));
     } else if app.update.as_ref().is_some_and(|u| app.installable && u.installable()) {

@@ -432,8 +432,23 @@ impl App {
                 self.kioku.found = Some(FoundFile { platform, path, key });
             }
             Event::Release(r) => match r {
-                Ok(r) => self.found_release(r),
-                Err(e) => tracing::info!("no answer about new versions: {e}"),
+                Ok(r) => {
+                    let asked = std::mem::take(&mut self.update_checking);
+                    if asked {
+                        // A version skipped earlier is shown again when asked for by hand.
+                        self.s.skipped_version.clear();
+                    }
+                    self.found_release(r);
+                    if asked {
+                        self.update_result = Some(self.update.is_none());
+                    }
+                }
+                Err(e) => {
+                    tracing::info!("no answer about new versions: {e}");
+                    if std::mem::take(&mut self.update_checking) {
+                        self.update_result = Some(false);
+                    }
+                }
             },
             Event::SetupReady(r) => {
                 self.installing = false;
