@@ -317,11 +317,7 @@ mod windows {
         }
 
         fn run_setup(&self, setup: &Path) -> Result<(), String> {
-            std::process::Command::new(setup)
-                .arg("/update")
-                .spawn()
-                .map(drop)
-                .map_err(|e| e.to_string())
+            std::process::Command::new(setup).arg("/update").spawn().map(drop).map_err(|e| e.to_string())
         }
 
         fn notify(&self, n: Notice) {

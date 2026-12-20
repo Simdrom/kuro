@@ -100,7 +100,8 @@ impl Setup {
         let (tx, rx) = channel();
         let (st, log, ctx) = (self.st.clone(), self.log.clone(), ctx.clone());
         let (c, purge) = (Choices { desktop: self.desktop, launch: self.launch }, self.purge);
-        let reopen = self.update.then(|| self.st.installed.as_ref().map(|i| i.dir.join(engine::EXE))).flatten();
+        let reopen =
+            self.update.then(|| self.st.installed.as_ref().map(|i| i.dir.join(engine::EXE))).flatten();
         std::thread::spawn(move || {
             let r = if uninstall {
                 engine::uninstall(&st, purge, &log).map(|()| t("Kuro is uninstalled."))

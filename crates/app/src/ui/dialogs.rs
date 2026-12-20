@@ -50,7 +50,11 @@ fn updating(app: &mut App, ctx: &Context) {
             ui.add_space(6.0);
             ui.label(RichText::new(status).color(p.dim));
             ui.add_space(4.0);
-            ui.label(RichText::new(t("Kuro closes by itself and opens again when it is done.")).color(p.dim).small());
+            ui.label(
+                RichText::new(t("Kuro closes by itself and opens again when it is done."))
+                    .color(p.dim)
+                    .small(),
+            );
         });
     });
     // The percentage moves without any other event to redraw it.
