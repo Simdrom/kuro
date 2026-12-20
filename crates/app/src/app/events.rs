@@ -440,6 +440,7 @@ impl App {
                 match r.map_err(|e| format::error(&e)).and_then(|path| self.sys.run_setup(&path)) {
                     // The setup closes Kuro anyway; closing now saves everything first.
                     Ok(()) => {
+                        self.handing_over = true;
                         self.really_quit = true;
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                     }
@@ -455,6 +456,8 @@ impl App {
             Event::MarkEpisode(r, ep) => self.mark_episode(r, ep),
             // From the notification: About shows the download and anything that goes wrong.
             Event::InstallUpdate => {
+                // It may have been hidden in the tray: the progress needs to be seen.
+                self.show_window(ctx);
                 self.act(Act::Go(Tab::Settings));
                 self.act(Act::Push(Route::Settings(SettingsPage::About)));
                 self.act(Act::InstallUpdate);

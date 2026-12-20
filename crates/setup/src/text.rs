@@ -41,6 +41,12 @@ const TEXT: &[[&str; 7]] = &[
     ["This setup was built without Kuro inside.", "Este instalador se creó sin Kuro dentro.", "Ce programme d'installation ne contient pas Kuro.", "Dieses Setup wurde ohne Kuro erstellt.", "Questa installazione è stata creata senza Kuro.", "Denne installasjonen ble laget uten Kuro.", "이 설치 프로그램에는 Kuro가 들어 있지 않습니다."],
     ["Could not write {0}: {1}", "No se pudo escribir {0}: {1}", "Impossible d'écrire {0} : {1}", "{0} konnte nicht geschrieben werden: {1}", "Impossibile scrivere {0}: {1}", "Kunne ikke skrive {0}: {1}", "{0}을(를) 쓸 수 없습니다: {1}"],
     ["Could not remove {0}: {1}", "No se pudo borrar {0}: {1}", "Impossible de supprimer {0} : {1}", "{0} konnte nicht entfernt werden: {1}", "Impossibile rimuovere {0}: {1}", "Kunne ikke fjerne {0}: {1}", "{0}을(를) 제거할 수 없습니다: {1}"],
+    ["Closing Kuro…", "Cerrando Kuro…", "Fermeture de Kuro…", "Kuro wird geschlossen…", "Chiusura di Kuro…", "Lukker Kuro…", "Kuro를 종료하는 중…"],
+    ["Installing files…", "Instalando archivos…", "Installation des fichiers…", "Dateien werden installiert…", "Installazione dei file…", "Installerer filer…", "파일을 설치하는 중…"],
+    ["Creating shortcuts…", "Creando accesos directos…", "Création des raccourcis…", "Verknüpfungen werden erstellt…", "Creazione dei collegamenti…", "Lager snarveier…", "바로 가기를 만드는 중…"],
+    ["Finishing up…", "Terminando…", "Finalisation…", "Wird abgeschlossen…", "Completamento…", "Fullfører…", "마무리하는 중…"],
+    ["Opening Kuro…", "Abriendo Kuro…", "Ouverture de Kuro…", "Kuro wird geöffnet…", "Apertura di Kuro…", "Åpner Kuro…", "Kuro를 여는 중…"],
+    ["Updating Kuro to {0}", "Actualizando Kuro a {0}", "Mise à jour de Kuro vers {0}", "Kuro wird auf {0} aktualisiert", "Aggiornamento di Kuro a {0}", "Oppdaterer Kuro til {0}", "Kuro {0}(으)로 업데이트하는 중"],
 ];
 
 /// The column of the Windows display language, English when Kuro does not speak it.

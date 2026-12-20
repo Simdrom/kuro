@@ -53,9 +53,26 @@ pub fn compare(a: &str, b: &str) -> Ordering {
 // ---- log ----------------------------------------------------------------------------------------
 
 #[derive(Default)]
-pub struct Log(Mutex<Vec<String>>);
+pub struct Log {
+    lines: Mutex<Vec<String>>,
+    step: Mutex<(usize, String)>,
+}
+
+/// Steps an install goes through, for the progress bar.
+pub const STEPS: usize = 5;
 
 impl Log {
+    /// Says which step (1 to [`STEPS`]) is being done, in words.
+    pub fn step(&self, n: usize, what: String) {
+        self.add(format!("[{n}/{STEPS}] {what}"));
+        *self.step.lock().unwrap_or_else(|e| e.into_inner()) = (n, what);
+    }
+
+    /// The step being done: how many have started, and what it is.
+    pub fn current(&self) -> (usize, String) {
+        self.step.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
     pub fn add(&self, line: impl Into<String>) {
         let line = line.into();
         if let Ok(mut f) = std::fs::OpenOptions::new()
@@ -65,11 +82,11 @@ impl Log {
         {
             let _ = writeln!(f, "{line}");
         }
-        self.0.lock().unwrap_or_else(|e| e.into_inner()).push(line);
+        self.lines.lock().unwrap_or_else(|e| e.into_inner()).push(line);
     }
 
     pub fn lines(&self) -> Vec<String> {
-        self.0.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        self.lines.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 }
 
@@ -294,7 +311,9 @@ pub fn install(st: &State, c: Choices, log: &Log) -> Result<(), String> {
     };
     let exe = dir.join(EXE);
     std::fs::create_dir_all(&dir).map_err(io(&dir))?;
+    log.step(1, t("Closing Kuro…"));
     close_kuro(None, log)?;
+    log.step(2, t("Installing files…"));
     replace(&exe, &unpack(PROGRAM)?, log)?;
     replace(&dir.join(LICENCES), &unpack(LICENCES_Z)?, log)?;
     // Uninstall in Settings runs this copy.
@@ -306,6 +325,7 @@ pub fn install(st: &State, c: Choices, log: &Log) -> Result<(), String> {
     for f in OLD_UNINSTALLER {
         remove(&dir.join(f), log)?;
     }
+    log.step(3, t("Creating shortcuts…"));
     if let Some(programs) = win::programs() {
         win::shortcut(&programs.join(SHORTCUT), &exe).map_err(|e| format!("Start menu: {e}"))?;
         log.add("Start menu shortcut");
@@ -319,8 +339,10 @@ pub fn install(st: &State, c: Choices, log: &Log) -> Result<(), String> {
             remove(&lnk, log)?;
         }
     }
+    log.step(4, t("Finishing up…"));
     register(&dir, log)?;
     if c.launch {
+        log.step(5, t("Opening Kuro…"));
         launch(&exe, log);
     }
     Ok(())

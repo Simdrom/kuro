@@ -206,6 +206,37 @@ pub enum Event {
     Quit,
 }
 
+/// How far a download has come, shared with the window that shows it.
+#[derive(Default)]
+pub struct Transfer {
+    done: std::sync::atomic::AtomicU64,
+    /// 0 while the server has not said how large it is.
+    total: std::sync::atomic::AtomicU64,
+}
+
+impl Transfer {
+    pub fn set(&self, done: u64, total: Option<u64>) {
+        use std::sync::atomic::Ordering::Relaxed;
+        self.total.store(total.unwrap_or(0), Relaxed);
+        self.done.store(done, Relaxed);
+    }
+
+    pub fn reset(&self) {
+        self.set(0, None);
+    }
+
+    /// 0 to 1, or `None` while the size is unknown.
+    pub fn fraction(&self) -> Option<f32> {
+        use std::sync::atomic::Ordering::Relaxed;
+        let (done, total) = (self.done.load(Relaxed), self.total.load(Relaxed));
+        (total > 0).then(|| (done as f32 / total as f32).clamp(0.0, 1.0))
+    }
+
+    pub fn done(&self) -> u64 {
+        self.done.load(std::sync::atomic::Ordering::Relaxed)
+    }
+}
+
 pub struct Backend {
     rt: Option<tokio::runtime::Runtime>,
     pub api: Api,
@@ -458,11 +489,17 @@ impl Backend {
     }
 
     /// Downloads the release's setup into the temporary folder, once its checksum matches.
-    pub fn download_setup(&self, r: kuro_api::updates::Release) {
+    pub fn download_setup(&self, r: kuro_api::updates::Release, progress: std::sync::Arc<Transfer>) {
         let (updates, reply) = (self.api.updates.clone(), self.reply());
+        let ctx = self.ctx.clone();
         self.spawn(async move {
             let result = async {
-                let bytes = updates.download_setup(&r).await?;
+                let bytes = updates
+                    .download_setup_with(&r, &|done, total| {
+                        progress.set(done, total);
+                        ctx.request_repaint();
+                    })
+                    .await?;
                 let dir = std::env::temp_dir().join("kuro-update");
                 // Setups of earlier updates are not needed any more.
                 let _ = std::fs::remove_dir_all(&dir);
