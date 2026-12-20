@@ -185,6 +185,13 @@ impl App {
             }
             Act::Undo => self.undo(),
             Act::Url(u) => self.sys.open_url(&u),
+            Act::CheckUpdates => {
+                if !self.update_checking && self.bg.online() {
+                    self.update_checking = true;
+                    self.update_result = None;
+                    self.bg.latest_release();
+                }
+            }
             Act::InstallUpdate => {
                 if let Some(u) = self.update.clone().filter(|u| self.installable && u.installable())
                     && !self.installing
