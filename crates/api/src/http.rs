@@ -185,16 +185,26 @@ pub fn check(res: Response) -> Result<Response> {
 }
 
 /// Reads a body without trusting its declared length.
-pub async fn read_limited(mut res: Response, max: usize) -> Result<Vec<u8>> {
+pub async fn read_limited(res: Response, max: usize) -> Result<Vec<u8>> {
+    read_limited_with(res, max, &|_, _| {}).await
+}
+
+/// Bytes read so far, and the total when the server said it.
+pub type OnBytes<'a> = dyn Fn(u64, Option<u64>) + Send + Sync + 'a;
+
+/// [`read_limited`], telling `on_bytes` after every chunk.
+pub async fn read_limited_with(mut res: Response, max: usize, on_bytes: &OnBytes<'_>) -> Result<Vec<u8>> {
     if res.content_length().is_some_and(|n| n > max as u64) {
         return Err(ApiError::TooLarge);
     }
+    let total = res.content_length();
     let mut body = Vec::new();
     while let Some(chunk) = res.chunk().await? {
         if body.len() + chunk.len() > max {
             return Err(ApiError::TooLarge);
         }
         body.extend_from_slice(&chunk);
+        on_bytes(body.len() as u64, total);
     }
     Ok(body)
 }

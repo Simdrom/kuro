@@ -136,7 +136,8 @@ pub trait System {
     fn installed_here(&self) -> bool {
         false
     }
-    /// Starts a downloaded setup that updates Kuro without asking and opens it again.
+    /// Starts a downloaded setup that updates Kuro without asking, showing its progress, and
+    /// opens it again.
     fn run_setup(&self, _setup: &std::path::Path) -> Result<(), String> {
         Err("not supported here".into())
     }
@@ -316,11 +317,7 @@ mod windows {
         }
 
         fn run_setup(&self, setup: &Path) -> Result<(), String> {
-            std::process::Command::new(setup)
-                .args(["/S", "/launch"])
-                .spawn()
-                .map(drop)
-                .map_err(|e| e.to_string())
+            std::process::Command::new(setup).arg("/update").spawn().map(drop).map_err(|e| e.to_string())
         }
 
         fn notify(&self, n: Notice) {

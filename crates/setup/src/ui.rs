@@ -9,7 +9,7 @@ use eframe::egui::{
 };
 
 use crate::Opts;
-use crate::engine::{self, Choices, Log, Plan, State, version};
+use crate::engine::{self, Choices, Log, Plan, STEPS, State, version};
 use crate::notes::{self, Release};
 use crate::text::{t, tf};
 
@@ -30,6 +30,10 @@ struct Setup {
     page: Page,
     desktop: bool,
     launch: bool,
+    /// Started by Kuro's own update: it runs by itself and closes when done.
+    update: bool,
+    /// When the work ended, to close the window a moment later in `update` mode.
+    done_at: Option<std::time::Instant>,
     purge: bool,
     details: bool,
     log: Arc<Log>,
@@ -46,12 +50,21 @@ pub fn run(o: &Opts) -> i32 {
         _ => Vec::new(),
     };
     // Room for the list of changes, which scrolls when it is longer.
-    let height = if news.is_empty() { 380.0 } else { 600.0 };
+    let update = o.update && !matches!(plan, Plan::TooNew(_) | Plan::Downgrade(_)) && !o.uninstall;
+    let height = if update {
+        260.0
+    } else if news.is_empty() {
+        380.0
+    } else {
+        600.0
+    };
     let failed = Arc::new(AtomicBool::new(false));
     let setup = Setup {
         desktop: o.desktop.unwrap_or(st.desktop),
         // An update brings Kuro back only if it was open.
-        launch: st.installed.is_none() || !st.running.is_empty(),
+        launch: update || st.installed.is_none() || !st.running.is_empty(),
+        update,
+        done_at: None,
         page: if o.uninstall && st.installed.is_some() { Page::Uninstall } else { Page::Home },
         st,
         plan,
@@ -87,6 +100,8 @@ impl Setup {
         let (tx, rx) = channel();
         let (st, log, ctx) = (self.st.clone(), self.log.clone(), ctx.clone());
         let (c, purge) = (Choices { desktop: self.desktop, launch: self.launch }, self.purge);
+        let reopen =
+            self.update.then(|| self.st.installed.as_ref().map(|i| i.dir.join(engine::EXE))).flatten();
         std::thread::spawn(move || {
             let r = if uninstall {
                 engine::uninstall(&st, purge, &log).map(|()| t("Kuro is uninstalled."))
@@ -95,6 +110,10 @@ impl Setup {
             };
             if let Err(e) = &r {
                 log.add(format!("Failed: {e}"));
+                // Kuro closed itself for this update: the copy it had opens again.
+                if let Some(exe) = &reopen {
+                    engine::launch(exe, &log);
+                }
             }
             let _ = tx.send(r);
             ctx.request_repaint();
@@ -103,10 +122,16 @@ impl Setup {
         self.page = Page::Working;
     }
 
-    fn poll(&mut self) {
+    fn poll(&mut self, ctx: &egui::Context) {
+        // An update starts by itself, and ends by itself when it went well.
+        if self.update && matches!(self.page, Page::Home) && self.work.is_none() {
+            self.start(ctx, false);
+        }
         if let Some(r) = self.work.as_ref().and_then(|w| w.try_recv().ok()) {
             if r.is_err() {
                 self.failed.store(true, Ordering::Relaxed);
+            } else if self.update {
+                self.done_at = Some(std::time::Instant::now());
             }
             self.work = None;
             self.page = Page::Done(r);
@@ -216,6 +241,21 @@ impl Setup {
         }
     }
 
+    /// What the install is doing now, with a bar that fills step by step.
+    fn working(&self, ui: &mut egui::Ui) {
+        let (n, what) = self.log.current();
+        if self.update {
+            ui.label(RichText::new(tf("Updating Kuro to {0}", &[version()])).size(16.0).strong());
+            ui.add_space(8.0);
+        }
+        // A step counts when it is over, so the bar is full only at the end.
+        let done = n.saturating_sub(1) as f32 / STEPS as f32;
+        ui.add(egui::ProgressBar::new(done).animate(true));
+        ui.add_space(6.0);
+        ui.label(RichText::new(what).weak());
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+    }
+
     fn done(&mut self, ui: &mut egui::Ui) {
         let Page::Done(r) = &self.page else { return };
         match r {
@@ -291,7 +331,15 @@ impl Setup {
 
 impl eframe::App for Setup {
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
-        self.poll();
+        self.poll(ui.ctx());
+        if let Some(at) = self.done_at {
+            let wait = std::time::Duration::from_millis(1500);
+            if at.elapsed() >= wait {
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+            } else {
+                ui.ctx().request_repaint_after(wait - at.elapsed());
+            }
+        }
         let fill = ui.visuals().panel_fill;
         Panel::bottom("buttons")
             .show_separator_line(false)
@@ -307,7 +355,7 @@ impl eframe::App for Setup {
             match self.page {
                 Page::Home => self.home(ui),
                 Page::Uninstall => self.uninstall(ui),
-                Page::Working => {}
+                Page::Working => self.working(ui),
                 Page::Done(_) => {
                     self.done(ui);
                     if self.details {

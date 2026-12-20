@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use sha2::{Digest, Sha256};
 
-use crate::http::{ApiError, Http, Result, Throttle, check, read_limited};
+use crate::http::{ApiError, Http, OnBytes, Result, Throttle, check, read_limited_with};
 
 /// Where Kuro is published.
 pub const REPOSITORY: &str = "Simdrom/kuro";
@@ -85,6 +85,11 @@ impl Updates {
 
     /// The release's setup, refused unless its SHA-256 matches the one in `SHA256SUMS`.
     pub async fn download_setup(&self, r: &Release) -> Result<Vec<u8>> {
+        self.download_setup_with(r, &|_, _| {}).await
+    }
+
+    /// [`Updates::download_setup`], telling `on_bytes` how far the setup itself has come.
+    pub async fn download_setup_with(&self, r: &Release, on_bytes: &OnBytes<'_>) -> Result<Vec<u8>> {
         if !r.installable() {
             return Err(ApiError::Unavailable);
         }
@@ -93,7 +98,7 @@ impl Updates {
         let name = r.setup_name();
         let want =
             sum_for(&sums, &name).ok_or_else(|| ApiError::Decode(format!("no checksum for {name}")))?;
-        let bytes = self.fetch(&r.setup, MAX_SETUP).await?;
+        let bytes = self.fetch_with(&r.setup, MAX_SETUP, on_bytes).await?;
         if hex(&Sha256::digest(&bytes)) != want {
             return Err(ApiError::Decode("the setup's checksum does not match".into()));
         }
@@ -102,6 +107,10 @@ impl Updates {
 
     /// Follows GitHub's redirects by hand, so only its own hosts are ever reached.
     async fn fetch(&self, url: &str, max: usize) -> Result<Vec<u8>> {
+        self.fetch_with(url, max, &|_, _| {}).await
+    }
+
+    async fn fetch_with(&self, url: &str, max: usize, on_bytes: &OnBytes<'_>) -> Result<Vec<u8>> {
         let mut url = url.to_owned();
         for _ in 0..5 {
             if !self.allowed(&url) {
@@ -115,7 +124,7 @@ impl Updates {
                 url = res.url().join(next).map_err(|_| ApiError::Blocked)?.to_string();
                 continue;
             }
-            return read_limited(check(res)?, max).await;
+            return read_limited_with(check(res)?, max, on_bytes).await;
         }
         Err(ApiError::Blocked)
     }

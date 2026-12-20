@@ -191,7 +191,8 @@ impl App {
                 {
                     self.installing = true;
                     self.install_error = None;
-                    self.bg.download_setup(u);
+                    self.download.reset();
+                    self.bg.download_setup(u, self.download.clone());
                 }
             }
             Act::Copy(text) => {

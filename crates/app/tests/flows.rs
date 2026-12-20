@@ -626,6 +626,13 @@ fn an_installed_copy_installs_the_newer_version_itself() {
     settle(&mut h);
     assert!(h.state().installing);
     assert_eq!(h.state().routes.last(), Some(&Route::Settings(SettingsPage::About)));
+    // While it downloads, a window says so and how far it has come.
+    settle(&mut h);
+    assert!(h.query_by_label("Updating Kuro to 99.0.0").is_some());
+    assert!(h.query_by_label("Downloading the update…").is_some(), "size unknown yet");
+    h.state().download.set(512, Some(1024));
+    settle(&mut h);
+    assert!(h.query_by_label("Downloading the update… 50%").is_some());
 }
 
 #[test]

@@ -3,7 +3,8 @@
 //!
 //! Command line: /S (silent), /uninstall, /purge (with /uninstall: also delete lists, settings
 //! and sessions), /desktop=yes|no, /downgrade (silent: allow going back to this version),
-//! /launch (silent: open Kuro afterwards, as Kuro's own update does; the old copy if it failed).
+//! /launch (silent: open Kuro afterwards; the old copy if it failed), /update (what Kuro's own
+//! update runs: no questions, a window with the progress, then Kuro opens again).
 //! Silent mode exits with 1 when it refused or failed; %TEMP%\Kuro-Setup.log says why.
 #![windows_subsystem = "windows"]
 
@@ -27,6 +28,7 @@ pub struct Opts {
     purge: bool,
     downgrade: bool,
     launch: bool,
+    update: bool,
     desktop: Option<bool>,
 }
 
@@ -40,6 +42,7 @@ impl Opts {
                 "/purge" => o.purge = true,
                 "/downgrade" => o.downgrade = true,
                 "/launch" => o.launch = true,
+                "/update" => o.update = true,
                 "/desktop=yes" => o.desktop = Some(true),
                 "/desktop=no" => o.desktop = Some(false),
                 _ => {}

@@ -135,6 +135,10 @@ pub struct App {
     pub installable: bool,
     /// The newer setup is being downloaded.
     pub installing: bool,
+    /// How much of the newer setup has arrived.
+    pub download: std::sync::Arc<crate::backend::Transfer>,
+    /// The setup is downloaded and starting; Kuro is about to close.
+    pub handing_over: bool,
     /// Why the last update could not be installed.
     pub install_error: Option<String>,
     /// The name being typed for a new Google calendar.
@@ -289,6 +293,8 @@ impl App {
             update_at: 0.0,
             installable,
             installing: false,
+            download: Default::default(),
+            handing_over: false,
             install_error: None,
             google_creating: false,
             google_checked: false,

@@ -17,6 +17,48 @@ pub fn show(app: &mut App, ctx: &Context) {
     confirm(app, ctx);
     link_picker(app, ctx);
     toast(app, ctx);
+    updating(app, ctx);
+}
+
+/// What the update is doing, from the download to Kuro closing for the setup.
+fn updating(app: &mut App, ctx: &Context) {
+    if !app.installing && !app.handing_over {
+        return;
+    }
+    let p = app.p;
+    let version = app.update.as_ref().map_or("", |u| u.version.as_str()).to_owned();
+    let (status, fraction) = if app.handing_over {
+        (t("Starting the installer…").to_owned(), Some(1.0))
+    } else {
+        match app.download.fraction() {
+            Some(f) => (tf("Downloading the update… {}%", &[&((f * 100.0) as u32)]), Some(f)),
+            None => (t("Downloading the update…").to_owned(), None),
+        }
+    };
+    Modal::new(Id::unique("updating")).frame(frame(app)).show(ctx, |ui| {
+        ui.set_width(360.0_f32.min((ctx.content_rect().width() - 64.0).max(200.0)));
+        ui.vertical_centered(|ui| {
+            ui.add(egui::Spinner::new().size(28.0).color(p.tint));
+            ui.add_space(8.0);
+            ui.label(RichText::new(tf("Updating Kuro to {}", &[&version])).font(theme::bold(18.0)));
+            ui.add_space(10.0);
+            let mut bar = egui::ProgressBar::new(fraction.unwrap_or(0.0)).fill(p.tint).desired_height(8.0);
+            if fraction.is_none() {
+                bar = bar.animate(true);
+            }
+            ui.add(bar);
+            ui.add_space(6.0);
+            ui.label(RichText::new(status).color(p.dim));
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new(t("Kuro closes by itself and opens again when it is done."))
+                    .color(p.dim)
+                    .small(),
+            );
+        });
+    });
+    // The percentage moves without any other event to redraw it.
+    ctx.request_repaint_after(std::time::Duration::from_millis(200));
 }
 
 fn frame(app: &App) -> egui::Frame {
