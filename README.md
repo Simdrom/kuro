@@ -81,7 +81,7 @@ invented titles, so no cover art appears.</sub>
 
 ## New since 0.6
 
-`develop` is currently on **0.13.0**; the highlights added from **0.7.0**
+`develop` is currently on **0.14.0**; the highlights added from **0.7.0**
 through **0.13.0** are:
 
 | Version | Feature | What it does |
