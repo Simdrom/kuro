@@ -29,7 +29,7 @@ invented titles, so no cover art appears.</sub>
 ## Contents
 
 - [Highlights](#highlights)
-- [New in 0.6](#new-in-06)
+- [New since 0.6](#new-since-06)
 - [A tour of Kuro](#a-tour-of-kuro)
 - [Install](#install)
 - [Run from source](#run-from-source)
@@ -43,19 +43,22 @@ invented titles, so no cover art appears.</sub>
 - **Your list, where you want it.** Sign in to AniList or MyAnimeList and
   every change is sent at once (and retried while offline), or keep a list
   that never leaves this computer.
-- **Anime and manga.** Episodes, or volumes and chapters, with status, score,
-  dates, rewatches, notes and your own custom lists or tags. Every change made
-  in the window can be undone from the message it shows.
+- **Anime, manga and local reading.** Episodes, or volumes and chapters, with
+  status, score, dates, rewatches, notes and your own custom lists or tags.
+  Every change made in the window can be undone from the message it shows. Open
+  local `.cbz`, `.cbr`, `.pdf` or `.epub` files, or folders of images, in the
+  built-in reader and track them in **My Reading**.
 - **Made for the desktop.** A sidebar or tab bar, a detail panel beside the
   list, three layouts, a Ctrl+K palette, and a menu on every title that also
   opens from the keyboard.
 - **Know what airs next.** The next episode and how far behind you are, a
+  **Not yet released** tab, early premiere warnings with a countdown, a
   calendar tab that points out delays and breaks, an `.ics` file or a Google
   Calendar of its own, and Windows notifications with the cover and a button
   to mark the episode.
-- **Discover.** Seasonal charts, rankings and search across the whole
-  catalogue, with the platforms where each title streams and its openings and
-  endings.
+- **Discover.** Seasonal charts (filterable by your list), rankings and search
+  across the whole catalogue, with the platforms where each title streams and
+  its openings and endings.
 - **Friends.** Add people by their AniList or MyAnimeList name to see what
   they are watching, their statistics, the titles you share, how alike your
   tastes are, and what they loved that is not in your list yet.
@@ -67,13 +70,34 @@ invented titles, so no cover art appears.</sub>
 - **Works on its own.** Desktop widget, binge sessions, daily or weekly
   backups, background sync, reminders, and `kuro://` links for a Stream Deck
   or a hotkey tool.
-- **Your way.** System, light, dark and pure black themes, and the interface
-  in English, Spanish, French, German, Italian, Norwegian and Korean.
+- **Your way.** System, light, dark and pure black themes, your Windows accent
+  color, cover-colored title pages, density, corner style and high contrast,
+  24- or 12-hour time, and the interface in English, Spanish, French, German,
+  Italian, Norwegian and Korean.
 - **Small and private.** One native Rust program, no analytics and no ads,
   sign-in tokens in the Windows Credential Manager. It tells you when a newer
-  version is out, and never downloads one on its own.
+  version is out, and lets you check for updates and install them right from
+  **Settings › About**.
 
-## New in 0.6
+## New since 0.6
+
+`develop` is currently on **0.13.0**; the highlights added from **0.7.0**
+through **0.13.0** are:
+
+| Version | Feature | What it does |
+| --- | --- | --- |
+| 0.13.0 | Update check & progress | Manual **Check for updates** button in **Settings › About**, plus download and install progress while updating |
+| 0.12.0 | Local comic/manga reader | Open `.cbz`, `.cbr`, `.pdf`, `.epub` files or image folders from **My Manga** or the command palette |
+| 0.12.0 | My Reading & progress | New **My Reading** tab that remembers each book's page and view, detects moved/missing files, and links books to **My Manga** to prompt or auto-mark chapters read |
+| 0.12.0 | Reader modes & settings | Left-to-right, right-to-left and continuous scroll reading, fit and zoom options, with defaults in **Settings › Reader** |
+| 0.12.0 | Premiere countdown | Early warning and countdown for series about to premiere |
+| 0.11.0 | Not yet released | Titles not out yet are grouped below a divider in your lists and gathered in a **Not yet released** tab |
+| 0.10.0 | In-app updates | Install a newer version right from **Settings › About** and reopen automatically, without downloading manually |
+| 0.9.0 | Google Calendar reuse | Reuses your existing Kuro calendar instead of creating duplicates, and offers to clean up old ones |
+| 0.8.0 | Faster update checks & cache | Immediate notifications when a new version is out, plus an **App data** option in **Settings › Sync & backup › Caches** |
+| 0.7.0 | Appearance & Settings | Windows accent color, cover-colored title pages, compact/normal/spacious density, rounded/square corners, higher contrast, 24/12h clock, reorganized Settings pages, seasonal list filter, and faster/smaller cover caching |
+
+Earlier in **0.6.0**:
 
 | Feature | What it does | More |
 | --- | --- | --- |
@@ -122,7 +146,20 @@ the layout that suits the moment:
 
 The sidebar can fold into a tab bar on top, and a narrow window switches to
 one column with a bottom bar, so Kuro still works snapped to a quarter of the
-screen.
+screen. Titles that are not out yet are set apart below a divider in your
+lists, and a **Not yet released** tab gathers all of them.
+
+### Local reader & My Reading
+
+Open local `.cbz`, `.cbr`, `.pdf` or `.epub` files, or a folder of images,
+from **My Manga** or the command palette. The **My Reading** tab keeps your
+local books, remembers the page and view of each one so you can continue where
+you left off, and notices moved or missing files.
+
+Read left to right, right to left or in one continuous scroll, with fit and
+zoom options (defaults live in **Settings › Reader**). Link a book to a title
+in **My Manga** and Kuro offers to mark the chapter read when you reach the
+last page — or marks it automatically if enabled in **Settings › Reader**.
 
 ### A title, up close
 
@@ -152,19 +189,20 @@ one after another while you watch.
 ### Seasonal, Ranking and Search
 
 **Seasonal** walks through the anime of each season, new or continuing, with
-arrows to move between seasons. **Ranking** lists the top titles overall,
-airing, upcoming, most popular, most favourited, trending or by format.
-**Search** covers the whole catalogue of your service. Every card adds its
-title to your list with one click.
+arrows to move between seasons and filters by your list (like **Ranking**).
+**Ranking** lists the top titles overall, airing, upcoming, most popular, most
+favourited, trending or by format. **Search** covers the whole catalogue of
+your service. Every card adds its title to your list with one click.
 
 ![Seasonal chart in a wide window](docs/screenshots/seasonal.png)
 
 ### My Calendar
 
 The coming episodes of everything you watch or plan to watch, day by day, in
-your own time. Click an episode to open its title. The same schedule can go
-to an `.ics` file or to a Google Calendar of its own (see
-[Automation](#automation)).
+your own time. Series about to premiere show an early warning and a countdown.
+Click an episode to open its title. The same schedule can go to an `.ics` file
+or to a Google Calendar of its own (reusing your existing Kuro calendar instead
+of creating duplicates; see [Automation](#automation)).
 
 **Schedule changes**, at the top, names an episode that moved later (from
 when to when), a title on a break and a week without an episode coming up, and
@@ -216,19 +254,25 @@ year. Plans are left out.
 
 ### New versions
 
-About once a day Kuro asks GitHub whether a newer version is out. A new one is
+Kuro asks GitHub whether a newer version is out (and you can check manually
+at any time with the button in **Settings › About**). A new version is
 announced once with a notification and waits in the sidebar (**New version**)
-and in **Settings › About**, with **Download**, which opens the release page,
-and **Skip this version**. Nothing is downloaded on its own, nothing about you
-or your list is sent, and **Check for new versions** turns it off.
+and in **Settings › About**, where you can install it in place (with download
+and install progress, reopening automatically), open the release page, or
+**Skip this version**. Nothing is installed without your action, nothing about
+you or your list is sent, and **Check for new versions** turns automatic checks
+off.
 
 ![Settings › About with Kuro 0.7.0 available, and New version in the sidebar](docs/screenshots/update.png)
 
 ### Settings and automation
 
-The pages of Settings cover general options, lists, accounts, notifications,
-mouse and keyboard (what double-click, middle-click and drag do), appearance,
-widget and automation, data (import, export, backups) and about.
+The pages of Settings cover **General** (including 24- or 12-hour time),
+**Accounts**, **Appearance** (Windows accent color, cover-colored title pages,
+density, corner style and higher contrast), **Lists & titles**, **Reader**,
+**Notifications**, **Sync & backup** (including **App data** cache clearing),
+**Integrations** (widget, automation, calendars and links), **Mouse & keyboard**
+(what double-click, middle-click and drag do), and **About**.
 
 ![Widget & automation settings beside the statistics](docs/screenshots/automation.png)
 
@@ -398,11 +442,11 @@ available yet.
   "netflix", "prime" or "amazon" in their name that read as that history.
   Kioku then offers to review the file; nothing is read beyond that folder,
   and a file you set aside is not offered again.
-- **New versions**: about once a day Kuro asks GitHub for its latest
-  release. A newer one is announced once with a notification, and shows in
-  the sidebar and in **Settings › About** with **Download** (the release page)
-  and **Skip this version**. Nothing is downloaded on its own, and the check
-  can be turned off there.
+- **New versions**: Kuro checks GitHub for its latest release and notifies you
+  once when a newer one is out, showing it in the sidebar and in
+  **Settings › About** (which also has a manual check button). From there you
+  can install it in place with download and install progress, open the release
+  page, or **Skip this version**. Automatic checks can be turned off there.
 - **Links** open titles, searches and tabs, and a few do things without
   bringing the window forward, so a desktop shortcut, a hotkey tool or a
   Stream Deck can use them:
@@ -444,8 +488,8 @@ kuro/
 │  │  ├─ notify.rs        which episode notifications are due
 │  │  ├─ reminders.rs     titles left behind and the weekly summary
 │  │  ├─ overview.rs      every title of a franchise, in order
-│  │  ├─ season.rs · links.rs · backup.rs · settings.rs
-│  │  ├─ store.rs         SQLite: library, outbox, cache, settings, Kioku
+│  │  ├─ season.rs · links.rs · backup.rs · settings.rs · library.rs
+│  │  ├─ store.rs         SQLite: library, outbox, cache, settings, books, Kioku
 │  │  └─ kioku/           history items, the matcher and the review
 │  ├─ api/src/
 │  │  ├─ lib.rs           Api: one facade over every service
@@ -464,6 +508,9 @@ kuro/
 │  │  │  ├─ timers.rs     notifications, reminders, backups, new versions
 │  │  │  ├─ calendar.rs   the .ics file and Google Calendar
 │  │  │  ├─ kioku.rs      applying a Kioku review
+│  │  │  ├─ library.rs    My Reading library state and actions
+│  │  │  ├─ reader.rs     local reader navigation and progress
+│  │  │  ├─ mark.rs       prompting/auto-marking chapters from the reader
 │  │  │  └─ window.rs     keys, clipboard, settings changes, the window
 │  │  ├─ backend/         work off the interface thread:
 │  │  │  ├─ mod.rs        Event, the runtime and the response cache
@@ -473,7 +520,10 @@ kuro/
 │  │  │  └─ history.rs    Kioku: reading and matching a history
 │  │  ├─ ui/              one file per screen: mylist, detail, browse,
 │  │  │                   calendar, friends, stats, settings, kioku,
+│  │  │                   library, reader, ownlists, rows, extra,
 │  │  │                   dialogs (editor, palette, toasts), float (widget)
+│  │  ├─ cbz.rs · cbr.rs · pdf.rs · epub.rs · folder.rs   local reader formats
+│  │  ├─ confetti.rs      completion confetti effect
 │  │  ├─ strings.txt      every text in 7 languages
 │  │  └─ system.rs · theme.rs · widgets.rs · i18n.rs · format.rs …
 │  └─ setup/src/          engine, window, texts and whats-new.txt
@@ -499,6 +549,9 @@ entry in the outbox, and `backend/sync.rs` sends it, retrying while offline.
   state and a one-time nonce. MyAnimeList uses PKCE.
 - HTTPS only, bounded response sizes, images only from known hosts and decoded
   within limits.
+- The local reader refuses pages declaring more than 80 MP before decoding,
+  caps concurrent page decoding, handles RAR 3/4 archives safely, and renders
+  PDFs in pure Rust (`hayro`).
 - Links from other programs must match a known form. Only web addresses are
   ever handed to the system.
 - Kioku talks only to www.crunchyroll.com, follows no redirects and sends its
