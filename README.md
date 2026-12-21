@@ -472,7 +472,7 @@ this list, so the rules can be tested without a network or a window.
 | --- | --- | --- |
 | `crates/core` | `kuro-core` | The domain: model, list rules, statistics, calendar and SQLite store. No network, no interface. |
 | `crates/api` | `kuro-api` | Every remote service behind one `Api`: AniList, MyAnimeList, music, Google Calendar, GitHub releases, sign-in and Kioku's sources. |
-| `crates/app` | `kuro` | The program: interface (egui), background work and Windows integration. |
+| `crates/app` | `kuro-anime` | The program: interface (egui), background work and Windows integration. |
 | `crates/setup` | `kuro-setup` | The setup, with the program inside (`KURO_PAYLOAD` at build time). |
 
 ```text
