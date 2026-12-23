@@ -47,7 +47,7 @@ url = "2"
 zeroize = "1"
 tray-icon = { version = "0.27", default-features = false }
 tauri-winrt-notification = "0.8"
-windows-registry = "0.100"
+windows-registry = "0.101"
 
 [target.'cfg(windows)'.build-dependencies]
 winresource = { version = "0.1", default-features = false }
