@@ -26,7 +26,7 @@ pub enum StoreError {
     BadBackup,
 }
 
-type Result<T> = std::result::Result<T, StoreError>;
+pub(crate) type Result<T> = std::result::Result<T, StoreError>;
 
 /// A change that still has to reach a remote service.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -73,7 +73,7 @@ pub struct Store {
 }
 
 /// Version of the database layout. A database from a newer one cannot be opened.
-pub const SCHEMA_VERSION: i64 = 4;
+pub const SCHEMA_VERSION: i64 = crate::migrations::SCHEMA_VERSION;
 const BACKUP_FORMAT: u32 = 1;
 
 impl Store {
@@ -95,71 +95,11 @@ impl Store {
         Self::init(Connection::open_in_memory()?)
     }
 
-    fn init(db: Connection) -> Result<Self> {
+    fn init(mut db: Connection) -> Result<Self> {
         db.busy_timeout(std::time::Duration::from_secs(5))?;
         db.pragma_update(None, "journal_mode", "WAL")?;
         db.pragma_update(None, "trusted_schema", false)?;
-        let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version > SCHEMA_VERSION {
-            return Err(StoreError::TooNew(version));
-        }
-        if version < 1 {
-            db.execute_batch(
-                "BEGIN;
-                 CREATE TABLE settings(id INTEGER PRIMARY KEY CHECK(id=1), json TEXT NOT NULL);
-                 CREATE TABLE entries(service TEXT NOT NULL, kind TEXT NOT NULL, id INTEGER NOT NULL,
-                    json TEXT NOT NULL, PRIMARY KEY(service, kind, id)) WITHOUT ROWID;
-                 CREATE TABLE outbox(revision INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT NOT NULL,
-                    service TEXT NOT NULL, kind TEXT NOT NULL, id INTEGER NOT NULL, json TEXT NOT NULL,
-                    attempts INTEGER NOT NULL DEFAULT 0, error TEXT,
-                    UNIQUE(target, service, kind, id));
-                 CREATE TABLE cache(key TEXT PRIMARY KEY, json TEXT NOT NULL,
-                    stored_at INTEGER NOT NULL) WITHOUT ROWID;
-                 CREATE TABLE notified(key TEXT PRIMARY KEY, at INTEGER NOT NULL) WITHOUT ROWID;
-                 PRAGMA user_version=1;
-                 COMMIT;",
-            )?;
-        }
-        if version < 2 {
-            // Kioku: platform ids already applied or dismissed, per list, and
-            // items left for review.
-            db.execute_batch(
-                "BEGIN;
-                 CREATE TABLE kioku_imported(service TEXT NOT NULL, platform TEXT NOT NULL,
-                    external_id TEXT NOT NULL, applied INTEGER NOT NULL, at INTEGER NOT NULL,
-                    PRIMARY KEY(service, platform, external_id)) WITHOUT ROWID;
-                 CREATE TABLE kioku_pending(service TEXT NOT NULL, platform TEXT NOT NULL,
-                    external_id TEXT NOT NULL, json TEXT NOT NULL,
-                    PRIMARY KEY(service, platform, external_id)) WITHOUT ROWID;
-                 PRAGMA user_version=2;
-                 COMMIT;",
-            )?;
-        }
-        if version < 3 {
-            // Kioku: titles the user chose for a series, by the series' name.
-            db.execute_batch(
-                "BEGIN;
-                 CREATE TABLE kioku_chosen(service TEXT NOT NULL, platform TEXT NOT NULL,
-                    key TEXT NOT NULL, json TEXT NOT NULL,
-                    PRIMARY KEY(service, platform, key)) WITHOUT ROWID;
-                 PRAGMA user_version=3;
-                 COMMIT;",
-            )?;
-        }
-        if version < 4 {
-            // Local reading library. `link_*` stay empty until a book is tied to a My Manga
-            // entry; `mode` is the reader's own key for the mode chosen for this book.
-            db.execute_batch(
-                "BEGIN;
-                 CREATE TABLE IF NOT EXISTS books(id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL UNIQUE,
-                    kind TEXT NOT NULL, title TEXT NOT NULL, pages INTEGER NOT NULL,
-                    last_page INTEGER NOT NULL DEFAULT 0, mode TEXT, size INTEGER,
-                    link_service TEXT, link_kind TEXT, link_id INTEGER,
-                    added_at INTEGER NOT NULL, opened_at INTEGER NOT NULL);
-                 PRAGMA user_version=4;
-                 COMMIT;",
-            )?;
-        }
+        crate::migrations::migrate(&mut db)?;
         Ok(Self { db })
     }
 
@@ -976,6 +916,50 @@ mod tests {
         let got = s.books().unwrap();
         assert_eq!(got.len(), 1);
         assert_eq!((got[0].last_page, got[0].mode.clone(), got[0].link), (3, None, None));
+    }
+
+    #[test]
+    fn version_one_databases_migrate_to_latest() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("v1.db");
+        {
+            let s = Store::open(&path).unwrap();
+            s.put_entry(&entry(1, 2)).unwrap();
+            s.db.execute_batch(
+                "DROP TABLE kioku_imported;
+                 DROP TABLE kioku_pending;
+                 DROP TABLE kioku_chosen;
+                 DROP TABLE books;
+                 PRAGMA user_version=1;",
+            )
+            .unwrap();
+        }
+        assert_eq!(Store::schema_of(&path).unwrap(), Some(1));
+        let s = Store::open(&path).unwrap();
+        assert_eq!(Store::schema_of(&path).unwrap(), Some(SCHEMA_VERSION));
+        assert_eq!(s.entry(entry(1, 0).media.media_ref()).unwrap().unwrap().progress, 2);
+        assert!(s.books().unwrap().is_empty());
+    }
+
+    #[test]
+    fn version_two_databases_migrate_to_latest() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("v2.db");
+        {
+            let s = Store::open(&path).unwrap();
+            s.put_entry(&entry(1, 3)).unwrap();
+            s.db.execute_batch(
+                "DROP TABLE kioku_chosen;
+                 DROP TABLE books;
+                 PRAGMA user_version=2;",
+            )
+            .unwrap();
+        }
+        assert_eq!(Store::schema_of(&path).unwrap(), Some(2));
+        let s = Store::open(&path).unwrap();
+        assert_eq!(Store::schema_of(&path).unwrap(), Some(SCHEMA_VERSION));
+        assert_eq!(s.entry(entry(1, 0).media.media_ref()).unwrap().unwrap().progress, 3);
+        assert!(s.books().unwrap().is_empty());
     }
 
     #[test]
