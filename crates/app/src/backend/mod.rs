@@ -494,19 +494,17 @@ impl Backend {
         let ctx = self.ctx.clone();
         self.spawn(async move {
             let result = async {
-                let bytes = updates
-                    .download_setup_with(&r, &|done, total| {
+                let dir = std::env::temp_dir().join("kuro-update");
+                // Setups of earlier updates are not needed any more.
+                let _ = std::fs::remove_dir_all(&dir);
+                std::fs::create_dir_all(&dir).map_err(|e| ApiError::Service(e.to_string()))?;
+                let path = dir.join(r.setup_name());
+                updates
+                    .download_setup_to_with(&r, &path, &|done, total| {
                         progress.set(done, total);
                         ctx.request_repaint();
                     })
                     .await?;
-                let dir = std::env::temp_dir().join("kuro-update");
-                // Setups of earlier updates are not needed any more.
-                let _ = std::fs::remove_dir_all(&dir);
-                let path = dir.join(r.setup_name());
-                std::fs::create_dir_all(&dir)
-                    .and_then(|()| std::fs::write(&path, bytes))
-                    .map_err(|e| ApiError::Service(e.to_string()))?;
                 Ok(path)
             };
             reply.send(Event::SetupReady(result.await));

@@ -102,12 +102,14 @@ pub struct Http {
 
 impl Http {
     pub fn new() -> Result<Self> {
-        Self::build(true, "anime-manga-tracker", true)
+        let agent = format!("Kuro/{}", env!("CARGO_PKG_VERSION"));
+        Self::build(true, &agent, true)
     }
 
     /// Allows plain HTTP, for mock servers only.
     pub fn insecure_for_tests() -> Result<Self> {
-        Self::build(false, "anime-manga-tracker", true)
+        let agent = format!("Kuro/{}", env!("CARGO_PKG_VERSION"));
+        Self::build(false, &agent, true)
     }
 
     /// A client of its own: another user agent and no redirects, so every
@@ -142,29 +144,47 @@ impl Http {
         !self.https_only
     }
 
-    /// Sends a request, waiting out one rate limit answer.
+    /// Sends a request, waiting out one rate limit answer or retrying one transient
+    /// gateway error for idempotent GET requests.
     pub async fn send(&self, req: RequestBuilder, throttle: &Throttle) -> Result<Response> {
         let retry = req.try_clone();
+        let is_get = retry
+            .as_ref()
+            .and_then(|r| r.try_clone())
+            .and_then(|r| r.build().ok())
+            .is_some_and(|r| r.method() == reqwest::Method::GET);
         throttle.wait().await;
         let res = req.send().await?;
-        if res.status() != StatusCode::TOO_MANY_REQUESTS {
+        let status = res.status();
+        if status == StatusCode::TOO_MANY_REQUESTS {
+            let wait = res
+                .headers()
+                .get("retry-after")
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.parse().ok())
+                .map_or(Duration::from_secs(5), Duration::from_secs);
+            if wait > MAX_WAIT {
+                return Err(ApiError::RateLimited);
+            }
+            throttle.pause(wait).await;
+            let Some(retry) = retry else { return Err(ApiError::RateLimited) };
+            throttle.wait().await;
+            let res = retry.send().await?;
+            if res.status() == StatusCode::TOO_MANY_REQUESTS {
+                return Err(ApiError::RateLimited);
+            }
             return Ok(res);
         }
-        let wait = res
-            .headers()
-            .get("retry-after")
-            .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.parse().ok())
-            .map_or(Duration::from_secs(5), Duration::from_secs);
-        if wait > MAX_WAIT {
-            return Err(ApiError::RateLimited);
-        }
-        throttle.pause(wait).await;
-        let Some(retry) = retry else { return Err(ApiError::RateLimited) };
-        throttle.wait().await;
-        let res = retry.send().await?;
-        if res.status() == StatusCode::TOO_MANY_REQUESTS {
-            return Err(ApiError::RateLimited);
+        if is_get
+            && matches!(
+                status,
+                StatusCode::BAD_GATEWAY | StatusCode::SERVICE_UNAVAILABLE | StatusCode::GATEWAY_TIMEOUT
+            )
+            && let Some(retry) = retry
+        {
+            throttle.pause(Duration::from_millis(500)).await;
+            throttle.wait().await;
+            return Ok(retry.send().await?);
         }
         Ok(res)
     }
@@ -207,6 +227,29 @@ pub async fn read_limited_with(mut res: Response, max: usize, on_bytes: &OnBytes
         on_bytes(body.len() as u64, total);
     }
     Ok(body)
+}
+
+/// Streams a response body into `on_chunk` without buffering the entire payload in memory.
+pub async fn stream_limited_with(
+    mut res: Response,
+    max: usize,
+    on_bytes: &OnBytes<'_>,
+    mut on_chunk: impl FnMut(&[u8]) -> Result<()>,
+) -> Result<u64> {
+    if res.content_length().is_some_and(|n| n > max as u64) {
+        return Err(ApiError::TooLarge);
+    }
+    let total = res.content_length();
+    let mut written: usize = 0;
+    while let Some(chunk) = res.chunk().await? {
+        if written.saturating_add(chunk.len()) > max {
+            return Err(ApiError::TooLarge);
+        }
+        on_chunk(&chunk)?;
+        written += chunk.len();
+        on_bytes(written as u64, total);
+    }
+    Ok(written as u64)
 }
 
 pub async fn decode<T: DeserializeOwned>(res: Response) -> Result<T> {
@@ -267,6 +310,16 @@ mod tests {
         let http = Http::insecure_for_tests().unwrap();
         let r = http.json::<()>(http.client().get(s.uri()), &throttle()).await;
         assert_eq!(r, Err(ApiError::RateLimited));
+    }
+
+    #[tokio::test]
+    async fn retries_once_after_transient_gateway_error_on_get() {
+        let s = MockServer::start().await;
+        Mock::given(any()).respond_with(ResponseTemplate::new(503)).up_to_n_times(1).mount(&s).await;
+        Mock::given(any()).respond_with(ResponseTemplate::new(200).set_body_json([42])).mount(&s).await;
+        let http = Http::insecure_for_tests().unwrap();
+        let v: Vec<i32> = http.json(http.client().get(s.uri()), &throttle()).await.unwrap();
+        assert_eq!(v, [42]);
     }
 
     #[tokio::test]

@@ -7,6 +7,7 @@ pub mod kioku;
 pub mod library;
 pub mod links;
 pub mod list;
+mod migrations;
 pub mod model;
 pub mod notify;
 pub mod overview;

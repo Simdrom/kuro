@@ -248,6 +248,20 @@ mod tests {
     }
 
     #[test]
+    fn strings_have_no_duplicate_keys() {
+        let mut seen = std::collections::HashSet::new();
+        let mut dups = Vec::new();
+        for line in include_str!("strings.txt").lines().filter(|l| !l.trim().is_empty()) {
+            if let Some((key, _)) = line.split_once('|')
+                && !seen.insert(key)
+            {
+                dups.push(key);
+            }
+        }
+        assert!(dups.is_empty(), "duplicate keys in strings.txt: {dups:#?}");
+    }
+
+    #[test]
     fn placeholders() {
         assert_eq!(tf("{} of {}", &[&1, &"x"]), "1 of x");
         assert_eq!(tf("{} of {}", &[&1]), "1 of ");

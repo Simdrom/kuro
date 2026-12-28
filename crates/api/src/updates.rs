@@ -1,5 +1,7 @@
 //! Whether a newer Kuro has been published, from its releases on GitHub, and its setup.
 
+use std::io::Write;
+use std::path::Path;
 use std::time::Duration;
 
 use reqwest::StatusCode;
@@ -8,7 +10,7 @@ use serde_json::Value;
 
 use sha2::{Digest, Sha256};
 
-use crate::http::{ApiError, Http, OnBytes, Result, Throttle, check, read_limited_with};
+use crate::http::{ApiError, Http, OnBytes, Result, Throttle, check, read_limited_with, stream_limited_with};
 
 /// Where Kuro is published.
 pub const REPOSITORY: &str = "Simdrom/kuro";
@@ -98,19 +100,70 @@ impl Updates {
         let name = r.setup_name();
         let want =
             sum_for(&sums, &name).ok_or_else(|| ApiError::Decode(format!("no checksum for {name}")))?;
-        let bytes = self.fetch_with(&r.setup, MAX_SETUP, on_bytes).await?;
+        let res = self.get_following(&r.setup).await?;
+        let bytes = read_limited_with(res, MAX_SETUP, on_bytes).await?;
         if hex(&Sha256::digest(&bytes)) != want {
             return Err(ApiError::Decode("the setup's checksum does not match".into()));
         }
         Ok(bytes)
     }
 
-    /// Follows GitHub's redirects by hand, so only its own hosts are ever reached.
-    async fn fetch(&self, url: &str, max: usize) -> Result<Vec<u8>> {
-        self.fetch_with(url, max, &|_, _| {}).await
+    /// Streams the release's setup to `dest` via a sibling `.part` file, verifying its
+    /// SHA-256 incrementally before renaming it into place.
+    pub async fn download_setup_to_with(
+        &self,
+        r: &Release,
+        dest: &Path,
+        on_bytes: &OnBytes<'_>,
+    ) -> Result<()> {
+        if !r.installable() {
+            return Err(ApiError::Unavailable);
+        }
+        let sums = String::from_utf8(self.fetch(&r.sums, 64 * 1024).await?)
+            .map_err(|_| ApiError::Decode("SHA256SUMS is not text".into()))?;
+        let name = r.setup_name();
+        let want =
+            sum_for(&sums, &name).ok_or_else(|| ApiError::Decode(format!("no checksum for {name}")))?;
+        let res = self.get_following(&r.setup).await?;
+        let part = dest.with_extension("part");
+        let mut file =
+            std::fs::File::create(&part).map_err(|e| ApiError::Service(format!("create setup: {e}")))?;
+        let mut hasher = Sha256::new();
+        let streamed = stream_limited_with(res, MAX_SETUP, on_bytes, |chunk| {
+            file.write_all(chunk).map_err(|e| ApiError::Service(format!("write setup: {e}")))?;
+            hasher.update(chunk);
+            Ok(())
+        })
+        .await;
+        if let Err(e) = streamed {
+            drop(file);
+            let _ = std::fs::remove_file(&part);
+            return Err(e);
+        }
+        if let Err(e) = file.flush() {
+            drop(file);
+            let _ = std::fs::remove_file(&part);
+            return Err(ApiError::Service(format!("flush setup: {e}")));
+        }
+        drop(file);
+        if hex(&hasher.finalize()) != want {
+            let _ = std::fs::remove_file(&part);
+            return Err(ApiError::Decode("the setup's checksum does not match".into()));
+        }
+        if let Err(e) = std::fs::rename(&part, dest) {
+            let _ = std::fs::remove_file(&part);
+            return Err(ApiError::Service(format!("save setup: {e}")));
+        }
+        Ok(())
     }
 
-    async fn fetch_with(&self, url: &str, max: usize, on_bytes: &OnBytes<'_>) -> Result<Vec<u8>> {
+    /// Follows GitHub's redirects by hand, so only its own hosts are ever reached.
+    async fn fetch(&self, url: &str, max: usize) -> Result<Vec<u8>> {
+        let res = self.get_following(url).await?;
+        read_limited_with(res, max, &|_, _| {}).await
+    }
+
+    async fn get_following(&self, url: &str) -> Result<reqwest::Response> {
         let mut url = url.to_owned();
         for _ in 0..5 {
             if !self.allowed(&url) {
@@ -124,7 +177,7 @@ impl Updates {
                 url = res.url().join(next).map_err(|_| ApiError::Blocked)?.to_string();
                 continue;
             }
-            return read_limited_with(check(res)?, max, on_bytes).await;
+            return check(res);
         }
         Err(ApiError::Blocked)
     }
@@ -289,6 +342,33 @@ mod tests {
         serve(&s, b"setup bytes", b"setup bytes").await;
         let u = Updates::with_endpoint(Http::strict_for_tests("Kuro/test").unwrap(), &s.uri());
         assert_eq!(u.download_setup(&release_at(&s)).await.unwrap(), b"setup bytes");
+    }
+
+    #[tokio::test]
+    async fn streams_a_setup_to_disk_and_verifies_checksum() {
+        let s = MockServer::start().await;
+        serve(&s, b"setup bytes", b"setup bytes").await;
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("setup.exe");
+        let u = Updates::with_endpoint(Http::strict_for_tests("Kuro/test").unwrap(), &s.uri());
+        u.download_setup_to_with(&release_at(&s), &dest, &|_, _| {}).await.unwrap();
+        assert_eq!(std::fs::read(&dest).unwrap(), b"setup bytes");
+        assert!(!dest.with_extension("part").exists());
+    }
+
+    #[tokio::test]
+    async fn refuses_a_streamed_setup_and_removes_part_file() {
+        let s = MockServer::start().await;
+        serve(&s, b"tampered", b"setup bytes").await;
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("setup.exe");
+        let u = Updates::with_endpoint(Http::strict_for_tests("Kuro/test").unwrap(), &s.uri());
+        assert!(matches!(
+            u.download_setup_to_with(&release_at(&s), &dest, &|_, _| {}).await,
+            Err(ApiError::Decode(_))
+        ));
+        assert!(!dest.exists());
+        assert!(!dest.with_extension("part").exists());
     }
 
     #[tokio::test]
